@@ -3,6 +3,7 @@ import type { GameProps } from './shared'
 import { WhodunitSolo } from './WhodunitSolo'
 import { shuffled } from './rules'
 import { whodunitCategories, type WhodunitCategory } from './whodunit-catalog'
+import { PhotoCredit } from './PhotoCredit'
 
 type Player = 0 | 1
 type Phase = 'handoff-select' | 'select' | 'handoff-turn' | 'turn' | 'won'
@@ -172,16 +173,10 @@ function WhodunitRound({ onActive, onComplete, category }: GameProps & { categor
       <summary>Photo credits and licenses</summary>
       <p>
         {photoCredits.some(candidate => candidate.inCharacter) && <>Character photographs supplied by <a href="https://www.tvmaze.com" target="_blank" rel="noopener noreferrer">TVmaze</a> under its <a href="https://www.tvmaze.com/api#images" target="_blank" rel="noopener noreferrer">image API terms</a>. TVmaze API data is <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>; underlying image rights remain with their respective owners. </>}
-        {photoCredits.some(candidate => !candidate.inCharacter) && <>Portraits from Wikimedia Commons are cropped for display and retain their linked licenses. {category.fictional && 'These are performer portraits, not character stills. '}</>}
+        {photoCredits.some(candidate => !candidate.inCharacter && 'source' in candidate.photo!) && <>Portraits from Wikimedia Commons are cropped for display and retain their linked licenses. {category.fictional && 'These are performer portraits, not character stills. '}</>}
         Images are resized for card display. No endorsement by the people, studios, or photographers is implied.
       </p>
-      <ul>{photoCredits.map(candidate => {
-        const photo = candidate.photo!
-        return <li key={candidate.name}>
-        <a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.name}</a>
-        {' - '}{photo.author}{' - '}
-        <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a>
-      </li>})}</ul>
+      <ul>{photoCredits.map(candidate => <li key={candidate.name}><PhotoCredit photo={candidate.photo!} /></li>)}</ul>
     </details>}
     <p className="game-hint">Secret selections and boards stay in this round only. Refreshing or restarting clears both players' progress.</p>
   </div>
