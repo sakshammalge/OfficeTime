@@ -7,6 +7,7 @@ import type { PlayMoment } from '../companion/dialogue'
 import { GamePanel } from './GamePanel'
 import { Bollywood } from './lazy-games'
 import rosters from './whodunit-rosters.json'
+import suppliedPhotos from './whodunit-supplied-photos.json'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let container: HTMLDivElement
@@ -110,6 +111,18 @@ describe('Whodunit vs computer', () => {
     expect(onRecord).not.toHaveBeenCalledWith('whodunitSoloQuestions', expect.anything(), expect.anything())
     expect(container.textContent).toContain('the secret candidate was Rachel Green')
     expectNoNames(moments)
+  })
+
+  it.each(suppliedPhotos)('shows the supplied photo for $name without Wikimedia or license links', ({ category, name, src }) => {
+    const roster = rosters.find(roster => roster.id === category)!
+    expect(roster.entries.map(([entry]) => entry)).toContain(name)
+    start(roster.label)
+    const card = Array.from(container.querySelectorAll('.game-star')).find(card => card.textContent === name)!
+    expect(card.querySelector('img')!.getAttribute('src')).toBe(`${import.meta.env.BASE_URL}${src}`)
+    expect(Object.keys(import.meta.glob('/public/**/*'))).toContain(`/public/${src}`)
+    const credit = Array.from(container.querySelectorAll('.game-photo-credits li')).find(item => item.textContent?.startsWith(name))!
+    expect(credit.textContent).toBe(`${name} - supplied by the project owner; source and license not recorded`)
+    expect(credit.querySelector('a')).toBeNull()
   })
 
   it('shows the companion hint', () => {
