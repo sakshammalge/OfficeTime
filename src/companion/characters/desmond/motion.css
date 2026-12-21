@@ -1,0 +1,11 @@
+/* Desmond's own movement. Shared rules are in ../../companion.css */
+.companion-desmond .companion-body { animation: companion-bob 4.5s ease-in-out infinite; }
+.companion-desmond .companion-brow { animation: companion-brow 10s ease-in-out infinite; }
+.companion-desmond .companion-glint { animation: companion-glint 8s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-desmond .companion-body { animation: companion-shimmy 1.2s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-desmond .companion-right-arm { transform-origin: 136px 101px; animation: companion-point .6s ease-in-out infinite; }
+@keyframes companion-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(.8deg); } }
+@keyframes companion-brow { 0%, 60%, 80%, 100% { transform: translateY(0); } 65%, 74% { transform: translateY(-4px); } }
+@keyframes companion-glint { 0%, 70%, 82%, 100% { opacity: 0; } 74%, 78% { opacity: 1; } }
+@keyframes companion-shimmy { 0%, 100% { transform: translateX(-7px) rotate(-4deg); } 50% { transform: translateX(7px) rotate(4deg); } }
+@keyframes companion-point { 0%, 100% { transform: rotate(-35deg); } 50% { transform: rotate(-55deg) translate(3px, 0); } }

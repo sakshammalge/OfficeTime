@@ -1,0 +1,18 @@
+/* Rukai's own movement. Shared rules are in ../../companion.css */
+.companion-rukai .companion-body { animation: companion-float 5s ease-in-out infinite; }
+.companion-rukai .companion-hair { transform-origin: 135px 28px; animation: companion-sway 5s ease-in-out infinite; }
+.companion-rukai .companion-star { transform-origin: 49px 70px; animation: companion-star-bob 3.5s ease-in-out infinite; }
+.companion-rukai .companion-shadow { transform-origin: 110px 164px; animation: companion-float-shadow 5s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-rukai .companion-body { animation: companion-levitate 2.4s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-rukai .companion-shadow { animation: companion-levitate-shadow 2.4s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-rukai .companion-hair { animation: companion-sway 1.6s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-rukai .companion-star { animation: companion-orbit 2.4s linear infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-rukai .companion-eyes { animation: none; }
+.companion-launcher:is(:hover, :focus-visible) .companion-rukai .companion-open-eye { opacity: 0; }
+@keyframes companion-float { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(-5px); } }
+@keyframes companion-float-shadow { 0%, 100% { transform: scale(1); } 50% { transform: scale(.92); } }
+@keyframes companion-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+@keyframes companion-star-bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-5px) rotate(8deg); } }
+@keyframes companion-levitate { 0%, 100% { transform: translateY(-9px); } 50% { transform: translateY(-13px); } }
+@keyframes companion-levitate-shadow { 0%, 100% { transform: scale(.78); } 50% { transform: scale(.7); } }
+@keyframes companion-orbit { 0%, 100% { transform: translate(0, 0); } 12.5% { transform: translate(18px, -30px); } 25% { transform: translate(61px, -44px); } 37.5% { transform: translate(104px, -30px); } 50% { transform: translate(122px, 0); } 62.5% { transform: translate(104px, 34px); } 75% { transform: translate(61px, 48px); } 87.5% { transform: translate(18px, 34px); } }
