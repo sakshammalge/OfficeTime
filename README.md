@@ -1,6 +1,6 @@
 # Office Sidequests
 
-A small escape for office downtime: a finish-time countdown, eleven minigames (Whodunit, Hangman, and Battleship also play against the computer, and Poker is played online with friends), three original visual themes, an AI-written daily thought (with a bundled fallback), and an optional AI-powered desk companion that changes with the theme: three original characters (Google Gemini by default, or a local model if you prefer).
+A small escape for office downtime: a finish-time countdown, eleven minigames (Whodunit, Hangman, and Battleship also play against the computer or in online rooms, and Poker is played online with friends), three original visual themes, an AI-written daily thought (with a bundled fallback), and an optional AI-powered desk companion that changes with the theme: three original characters (Google Gemini by default, or a local model if you prefer).
 
 ## Run locally
 
@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. The dev server also hosts the companion API and online poker, on this computer only.
+Open the localhost URL printed by Vite. The dev server also hosts the companion API, online poker and online rooms, on this computer only.
 
 ```powershell
 npm test
@@ -23,7 +23,7 @@ npm run preview
 
 ### Production form
 
-`npm run build` writes the site to `dist`. `npm start` then runs one Node server (`server/index.ts`) that serves `dist`, the companion API, `/healthz` and poker tables together. It runs TypeScript directly, so there is no second build step, and it reads `.env` and `.env.local` if they exist.
+`npm run build` writes the site to `dist`. `npm start` then runs one Node server (`server/index.ts`) that serves `dist`, the companion API, `/healthz`, poker tables and online rooms together. It runs TypeScript directly, so there is no second build step, and it reads `.env` and `.env.local` if they exist.
 
 ```powershell
 npm run build
@@ -46,7 +46,7 @@ Public mode (when `PUBLIC_HOST` is set, or on Render) only accepts requests whos
 
 ### Try it on phones over the same Wi-Fi
 
-Poker needs several devices, so you can test it from your phones before deploying. Find this computer's LAN address (for example `192.168.1.20`) with `ipconfig`, then in PowerShell:
+Poker and online rooms need several devices, so you can test them from your phones before deploying. Find this computer's LAN address (for example `192.168.1.20`) with `ipconfig`, then in PowerShell:
 
 ```powershell
 npm run build
@@ -69,7 +69,7 @@ Things to know first:
 - This opens the site to **everyone on that network**, including use of your Gemini key (up to the daily caps above), for as long as it runs.
 - Office networks often block device-to-device traffic or forbid this, so a home Wi-Fi is better.
 
-The countdown, games, and companion artwork work as a static website with no keys, accounts, or network access, but poker and companion dialogue need this server. A separately hosted static build reports dialogue as unavailable and cannot play poker; the key is never placed in the browser bundle and the two providers never fall back to each other. This project uses React, TypeScript, Vite, plain CSS, Vitest, React Testing Library, and the `ws` package for poker connections.
+The countdown, games, and companion artwork work as a static website with no keys, accounts, or network access, but poker, online rooms and companion dialogue need this server. A separately hosted static build reports dialogue as unavailable and cannot play poker or join online rooms; the key is never placed in the browser bundle and the two providers never fall back to each other. This project uses React, TypeScript, Vite, plain CSS, Vitest, React Testing Library, and the `ws` package for poker and room connections.
 
 ## Desk companions and AI
 
@@ -92,7 +92,7 @@ The key is read by the server only (it is not a `VITE_` variable and is never bu
 
 **What is sent to Google once the companion has connected automatically:** your chat messages (only when you send one) (and up to six previous exchanges for that character), the bounded public activity summaries (at most once a minute) described below (navigation/settings, solo-game moves and numeric progress, public results), and the countdown context (theme, current game, sound on/off, timer stage, and seconds remaining). Tic-Tac-Tactics and Whodunit-vs-computer commentary also sends the board string, or the category, question, yes/no answer and remaining count. **What is never sent:** private pass & play data (Whodunit selections, Hangman words, Battleship placements and shots), the computer's secret or candidate names, raw typing or typed text in games, storage contents, files, or your API key. Do not enter work or private information in chat.
 
-**Google's data use:** on the free tier, Google may use submitted content to improve its products; on paid usage it does not. See Google's Gemini API terms for the current policy. The chat panel always shows a short notice of this. **Mute automatic reactions** or **Hide companion** stops automatic activity from being sent; the companion is also fully absent during Inner Clock, private pass & play and online poker. To avoid any Google traffic from the companion, set `provider: 'local'`.
+**Google's data use:** on the free tier, Google may use submitted content to improve its products; on paid usage it does not. See Google's Gemini API terms for the current policy. The chat panel always shows a short notice of this. **Mute automatic reactions** or **Hide companion** stops automatic activity from being sent; the companion is also fully absent during Inner Clock, private pass & play, online rooms and online poker. To avoid any Google traffic from the companion, set `provider: 'local'`.
 
 ### Local AI (optional)
 
@@ -164,6 +164,27 @@ Poker is No-Limit Texas Hold'em for 2 to 8 players, each on their own device. It
 
 Tables are limited to 50 on the server, with limits per network on creating tables and on wrong codes. Joining a table needs its code.
 
+## Online rooms
+
+Whodunit, Hangman, and Battleship can also be played with friends on their own devices: open the game and choose **Play online with friends**. Pass & play and vs computer work as before.
+
+**How to play**
+
+1. Enter a nickname (1 to 16 characters) and choose **Create a room**. Hangman asks for the number of rounds (1, 2, 3 or 5) and Whodunit for a category; Battleship has nothing to set.
+2. Share the 6-character code or the link (`/?room=CODE&game=hangman`, or `battleship` or `whodunit`). Friends open the link, or choose the same game and **Join with a code**.
+3. Battleship and Whodunit are for two players and start as soon as both are in. Hangman takes 2 to 8, and the host presses **Start match**.
+4. After a match, **Play again** starts the next one once both players ask (in Hangman the host starts it). Wins are counted per seat while the room lasts. The host can remove players and change the settings between matches.
+
+**The games online**
+
+- **Battleship:** both players place their fleets at the same time, then take one shot each, also after a hit. The other fleet stays on the server until the match is over.
+- **Hangman:** players take turns setting a secret word, and everyone else guesses it at the same time on their own board, with six wrong letters each. A solve is one point and the highest score wins; ties are allowed. Someone who joins during a word starts guessing with the next one. Others see how far you are, never your letters.
+- **Whodunit:** both pick a secret, then take turns typing one yes/no question or making a final guess. The other player answers yes, no or unsure (after unsure you ask again). A correct guess wins and a wrong one loses. You rule cards out yourself, only on your screen.
+
+**Reconnecting.** There are no turn timers. Refreshing or briefly losing your connection keeps your seat (a random token in `sessionStorage` restores it), and others see you as away. A seat is released after 5 minutes away. If you go back to the arcade the seat is kept for those 5 minutes, and **Leave room** gives it up. When the host leaves, or is away for 30 seconds, another player becomes host.
+
+**Privacy and limits.** The server decides every move and only sends you what you are allowed to see. Your nickname, moves, secret words and typed questions go to this site's server and never to Google, and the companion is hidden while you play online. Rooms live in the server's memory only: nothing is saved to disk, and **every room ends when the server restarts**. A room closes after 5 minutes with nobody connected, or after 2 hours without a move or message. The server holds at most 50 rooms, with limits per network on creating rooms and on wrong codes.
+
 ## Deploy to Render
 
 `render.yaml` describes one free Render web service for this site. These are steps for you to do yourself; nothing here runs automatically, and **this setup has not been tested on Render yet**.
@@ -174,17 +195,17 @@ Tables are limited to 50 on the server, with limits per network on creating tabl
 4. When asked, enter `GEMINI_API_KEY` in the dashboard. It is deliberately not in `render.yaml`. Use a key from a project with no billing enabled (see Limits).
 5. After the deploy, open `https://<your-service>.onrender.com/healthz`: it should show `ok`. Then open the site and check the companion connects.
 6. Test poker with two devices: create a table on one, join from the other by link, add a bot, play a hand, refresh one device and confirm it keeps its seat.
-7. Check visitor addresses are read correctly behind Render's proxy. The server finds each visitor's address from the `X-Forwarded-For` header, taking the entry added by the nearest proxy; `TRUSTED_PROXY_HOPS` (default `1`) is how many proxies sit in front of it. If it is wrong, every visitor appears to share one address and so **share one visitor limit**: a few people using the companion can use up the daily allowance for everyone, and poker per-network limits are shared too. To test, open the site from two different networks (for example your phone on mobile data) and check both can still chat. If they cannot, try `TRUSTED_PROXY_HOPS` of `2` in the Render dashboard.
+7. Check visitor addresses are read correctly behind Render's proxy. The server finds each visitor's address from the `X-Forwarded-For` header, taking the entry added by the nearest proxy; `TRUSTED_PROXY_HOPS` (default `1`) is how many proxies sit in front of it. If it is wrong, every visitor appears to share one address and so **share one visitor limit**: a few people using the companion can use up the daily allowance for everyone, and poker and room per-network limits are shared too. To test, open the site from two different networks (for example your phone on mobile data) and check both can still chat. If they cannot, try `TRUSTED_PROXY_HOPS` of `2` in the Render dashboard.
 
-Deploys are manual (`autoDeployTrigger: "off"`) because a restart ends every live poker table. Deploy from the dashboard when nobody is playing. `region` is set to `singapore` in `render.yaml`; change it if you prefer another.
+Deploys are manual (`autoDeployTrigger: "off"`) because a restart ends every live poker table and online room. Deploy from the dashboard when nobody is playing. `region` is set to `singapore` in `render.yaml`; change it if you prefer another.
 
 ### Limits
 
-- **Render's free plan** spins the service down after 15 minutes without traffic, and waking takes about a minute. Open poker connections count as traffic. Render may also restart a free service at any time, and every restart or deploy **ends all poker tables**, because they are in memory. The service must stay at **one instance**; do not scale it.
+- **Render's free plan** spins the service down after 15 minutes without traffic, and waking takes about a minute. Open poker and room connections count as traffic. Render may also restart a free service at any time, and every restart or deploy **ends all poker tables and online rooms**, because they are in memory. The service must stay at **one instance**; do not scale it.
 - **Daily caps are in memory** and reset when the server restarts, so they are not a guarantee. The dependable protection is a Gemini key from a project **with no billing enabled**, so Google stops at its free quota. Automatic reactions may use at most half of each cap, so chat still works; when a cap is reached the companion says it is resting until tomorrow.
 - **Google's data use:** on Gemini's free tier, Google may use submitted messages to improve its products. The companion panel says so, and visitors should not type private information.
 - The deployed site publicly serves the bundled character and celebrity photos in `public`. Check you are comfortable with their usage terms (see Star photographs) before deploying.
-- The site is open to anyone with the link. Strangers can create tables, but joining yours needs your code.
+- The site is open to anyone with the link. Strangers can create tables and rooms, but joining yours needs your code.
 
 ## Countdown behavior
 
@@ -206,9 +227,9 @@ Completion displays a gentle celebration without ending your game. Sound is off 
 
 - **Poker (online, 2-8 players):** everyone plays from their own device at one shared table. See [Poker](#poker).
 
-Whodunit, Hangman, and Battleship each start by asking who you are playing: **Play with a friend · pass & play** (the rules below) or **Play vs computer**.
+Whodunit, Hangman, and Battleship each start by asking who you are playing: **Play with a friend · pass & play** (the rules below), **Play vs computer**, or **Play online with friends** (see [Online rooms](#online-rooms)).
 
-- **Whodunit (pass & play):** choose **Bollywood**, **Cricketers**, **Superheroes from movies**, **Sitcom Characters**, or **Harry Potter** before starting. Each category contains 40 distinct candidates; both players share the selected category and shuffled order. Two players pass one device, secretly selecting a candidate behind handoff screens; both may choose the same candidate. Players take turns asking one yes/no question aloud and manually eliminating/restoring cards (**Undo last** reverts the latest tap). A correct final guess wins; a wrong final guess immediately ends the round and awards the other player the win. Both secrets are revealed when the round ends. Final guesses require confirmation and warn that a wrong guess loses; cancelling does not end the turn. Ask about films, shows, or public career facts you both know; the app does not judge spoken answers. Handoff screens are not tamper-proof privacy. Selections and boards are never saved. Restart returns to category selection, clears both boards and secrets, and shuffles a fresh round. No online multiplayer.
+- **Whodunit (pass & play):** choose **Bollywood**, **Cricketers**, **Superheroes from movies**, **Sitcom Characters**, or **Harry Potter** before starting. Each category contains 40 distinct candidates; both players share the selected category and shuffled order. Two players pass one device, secretly selecting a candidate behind handoff screens; both may choose the same candidate. Players take turns asking one yes/no question aloud and manually eliminating/restoring cards (**Undo last** reverts the latest tap). A correct final guess wins; a wrong final guess immediately ends the round and awards the other player the win. Both secrets are revealed when the round ends. Final guesses require confirmation and warn that a wrong guess loses; cancelling does not end the turn. Ask about films, shows, or public career facts you both know; the app does not judge spoken answers. Handoff screens are not tamper-proof privacy. Selections and boards are never saved. Restart returns to category selection, clears both boards and secrets, and shuffles a fresh round.
 - **Whodunit vs computer:** pick a category; the computer secretly picks a candidate. Ask from a menu of yes/no questions grouped **About them** and **About the name**, each usable once; questions that can no longer split the remaining cards are marked **No longer helps**, and you can tap any remaining card to start a final guess. A win in 5 questions or fewer earns 3 stars, 7 (par) or fewer earns 2. The answers come from a curated trait table in `src/games/whodunit-traits.json` (name questions come from the name on the card), and matching/non-matching cards are eliminated automatically. Make a final guess when ready: correct wins, wrong loses. Your record is the fewest questions on a win. The traits are curated public facts and may contain mistakes.
 
 - **Hangman (2 players):** choose 1-10 rounds (default 3). Each round contains two words: Player 1 sets a secret for Player 2, then roles reverse. Enter a custom word/phrase with 2-50 English letters; spaces and hyphens are allowed and revealed automatically. Input is hidden by default, with a Show secret proofreading toggle. No dictionary check is performed. The guesser uses the on-screen A-Z keyboard (QWERTY rows) or types letters on a physical keyboard; the word shows as letter tiles, lives as six pips, and a loss marks the missed letters. Repeated guesses cost nothing; six wrong distinct letters end the turn. Solving earns one point, failure earns nobody a point. Every selected round is played; highest score wins and ties are allowed. The result card offers a replay with the same number of rounds.
@@ -216,7 +237,7 @@ Whodunit, Hangman, and Battleship each start by asking who you are playing: **Pl
 - **Battleship (2 players):** privately place a fixed fleet on each 10-by-10 board: Carrier (5), Battleship (4), Cruiser (3), Submarine (3), Destroyer (2). **Random layout** places the whole fleet for you. Otherwise choose a ship and orientation, then its starting square; ships may touch but cannot overlap or leave the board. Press R to rotate. Choose a placed ship to reposition/remove it, or clear the layout. Arrow keys move between squares, Enter selects/places, and Rotate changes orientation. Locking requires a complete fleet. During gameplay, **Player 1's fleet stays on the left and Player 2's on the right** (top/bottom on narrow screens). Both ship layouts remain hidden: boards show only hit bursts, miss ripples, and fully sunk ships, with sunk counts and a fleet tracker beneath them and a short battle log. Only the opponent's board is targetable. Player 1 fires first: select an untried target, then select it again or press Fire missile. Hits do not grant extra shots. Read the result, then explicitly end the turn and pass the device. Only fully sunk ships are identified; first to sink all five wins. Final results reveal both boards.
 - **Battleship vs computer:** the same rules against a computer that answers each shot. Choose Easy (mostly random shots), Normal (hunts around its hits), or Hard (works out where ships can still be) before the battle. Wins, losses, and Hard wins are saved; the result shows shots fired and accuracy and reveals the computer's fleet.
 
-The pass & play modes use private handoff screens: the other player should look away until their turn. This is friendly same-device privacy, not protection against inspecting browser memory. Hangman secrets/scores and Battleship layouts/shots are never saved in pass & play. These games have no timers or online play (Poker is the separate online game); the computer opponent is local deterministic game logic, not the AI model. Restart clears the entire match and returns to the opponent choice. The finish-time countdown remains independent.
+The pass & play modes use private handoff screens: the other player should look away until their turn. This is friendly same-device privacy, not protection against inspecting browser memory. Hangman secrets/scores and Battleship layouts/shots are never saved in pass & play. Pass & play and vs computer have no timers and send nothing to a server; the computer opponent is local deterministic game logic, not the AI model. Restart (not shown online) clears the entire match and returns to the opponent choice. The finish-time countdown remains independent.
 
 Only the focused game board captures movement keys. Each game has restart and back-to-arcade controls, with confirmation before discarding an active run. Unfinished runs intentionally reset on refresh.
 
@@ -242,7 +263,7 @@ To refresh sitcom character photos, run `node scripts\fetch-character-photos.mjs
 
 Anime-adventure, comic-book hero, and cozy sitcom-office themes use original CSS/SVG visuals rather than franchise assets. Typing passages are bundled original text. The **thought of the day** is written once per local calendar day by the configured model (Gemini by default) and cached in this browser under `office-sidequests:thought:v1`, so refreshes are instant and stable; the card says **Written by Gemini** (or **Written by Local AI**). If it is still loading or the model is unavailable, the card shows a bundled original thought labelled **From the built-in collection** (stable per day), with no error, and tries again only on the next page load or after 30 minutes. The thought is independent of the companion's Mute/Hide settings and is not requested while Inner Clock is open. Only a date-based prompt is sent (the date and a topic chosen from a server-side list); no chat, activity, countdown, theme, or storage data is included. The server caches it per date in memory and shares one request between simultaneous visitors; it rejects thoughts over 160 characters rather than cutting them.
 
-The countdown, theme, sound preference, and game records are saved under `office-sidequests:v1` in this browser's localStorage. There are no accounts, analytics, remote fonts, content feeds, or cloud saves. The network features are the optional companion and online poker. With the default Gemini provider, companion chat and public activity and the daily-thought prompt go to Google as described above; with the local provider nothing leaves your machine. Poker sends your nickname and moves to this site's own server, and never to Google (see Poker). Everything else stays in your browser. Clearing site data removes these settings. Different ports/origins have separate storage.
+The countdown, theme, sound preference, and game records are saved under `office-sidequests:v1` in this browser's localStorage. There are no accounts, analytics, remote fonts, content feeds, or cloud saves. The network features are the optional companion, online poker and online rooms. With the default Gemini provider, companion chat and public activity and the daily-thought prompt go to Google as described above; with the local provider nothing leaves your machine. Poker and online rooms send your nickname and moves (in rooms also your secret words and typed questions) to this site's own server, and never to Google (see Poker and Online rooms). The nickname is remembered in localStorage and the seat token in sessionStorage. Everything else stays in your browser. Clearing site data removes these settings. Different ports/origins have separate storage.
 
 Invalid or unavailable storage produces a visible message; the current session can still be used but changes may not survive refresh. A changed system clock affects real-world timing.
 

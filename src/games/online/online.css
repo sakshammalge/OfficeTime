@@ -1,0 +1,28 @@
+/* Online rooms. Theme colours and buttons come from games.css. */
+.game-opponent-grid .game-category:nth-child(3) { grid-column: 1 / -1; }
+.or-lobby, .or-room { display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.or-form { display: flex; flex-direction: column; gap: 12px; }
+.or-field { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: .88rem; }
+.or-field input, .or-field select, .or-message input { width: 100%; max-width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.or-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+.or-choices section, .or-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); }
+.or-choices h3, .or-choices p, .or-panel h3, .or-panel p, .or-header h3 { margin: 0; }
+.or-choices p, .or-note { color: var(--muted); font-size: .85rem; line-height: 1.55; }
+.or-note { margin: 0; }
+.or-message, .or-return { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: .88rem; line-height: 1.6; }
+.or-message { padding: 10px 14px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.or-message input { flex: 1 1 200px; width: auto; min-width: 0; }
+.or-back { align-self: flex-start; }
+.or-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.or-code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .14em; white-space: nowrap; }
+.or-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.or-players { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.or-players li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; min-height: 44px; padding: 4px 6px 4px 12px; border: 1px solid var(--border); border-radius: 12px; font-size: .85rem; }
+.or-players .game-button { min-height: 36px; padding: 4px 10px; font-size: .75rem; }
+.or-tag { padding: 0 8px; border: 1px solid var(--accent); border-radius: 999px; font-size: .7rem; font-weight: 700; }
+.or-away { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.or-wins { color: var(--muted); font-variant-numeric: tabular-nums; }
+.or-finish { scroll-margin-top: 90px; align-items: center; text-align: center; border-color: var(--accent); background: var(--accent-soft); }
+.or-finish .or-field { max-width: 260px; text-align: left; }
+.or-panel .or-field { max-width: 320px; }
+.or-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

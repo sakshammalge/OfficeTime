@@ -116,11 +116,16 @@ export const isToken = (value: unknown): value is string => typeof value === 'st
 
 // Control, format (zero-width, bidi, joiners), line/paragraph separators, private-use and invisible filler characters are stripped.
 const hidden = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}ᅟᅠㅤﾠ⠀]/gu
-export function normalizeName(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length > 64) return null
+// One line of typed text with hidden characters stripped and spaces collapsed; null if it is not usable text at all.
+export function cleanLine(value: unknown, maxRaw: number): string | null {
+  if (typeof value !== 'string' || value.length > maxRaw) return null
   const text = value.normalize('NFC')
   if (/\p{Cs}/u.test(text)) return null
-  const name = text.replace(/[\p{Zs}\t-\r\u0085\u2028\u2029]/gu, ' ').replace(hidden, '').replace(/ +/g, ' ').trim()
+  return text.replace(/[\p{Zs}\t-\r\u0085\u2028\u2029]/gu, ' ').replace(hidden, '').replace(/ +/g, ' ').trim()
+}
+export function normalizeName(value: unknown): string | null {
+  const name = cleanLine(value, 64)
+  if (name === null) return null
   const length = [...name].length
   if (length < 1 || length > NAME_MAX || /\p{M}{4,}/u.test(name)) return null
   return name
