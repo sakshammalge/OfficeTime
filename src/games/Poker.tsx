@@ -12,8 +12,9 @@ import './poker/poker.css'
 
 const DEFAULT_OPTIONS: TableSettings = { turnSeconds: 30, stack: 2000 }
 const BUBBLE_MS = 3000
+const QUICK_BOTS = 3
 
-function Lobby({ onCreate, onJoin, onReturn, error, notice }: { onCreate: (name: string, options?: TableSettings) => void; onJoin: (code: string, name: string) => void; onReturn: () => void; error: string; notice: string }) {
+function Lobby({ onQuick, onCreate, onJoin, onReturn, error, notice }: { onQuick: (name: string) => void; onCreate: (name: string, options?: TableSettings) => void; onJoin: (code: string, name: string) => void; onReturn: () => void; error: string; notice: string }) {
   const saved = readSession()?.code
   const [name, setName] = useState(() => readName().slice(0, NAME_MAX))
   const [code, setCode] = useState(() => tableParam() ?? '')
@@ -41,9 +42,18 @@ function Lobby({ onCreate, onJoin, onReturn, error, notice }: { onCreate: (name:
     {(notice || error || problem) && <p className="pk-message" role={error || problem ? 'alert' : 'status'}>{problem || error || notice}</p>}
     {saved && <p className="pk-return">You still have a seat at table <strong>{saved}</strong>. <button type="button" className="pk-button pk-primary" onClick={onReturn}>Return to table {saved}</button></p>}
     <form onSubmit={join} className="pk-form" noValidate>
-      <label>Your nickname<input value={name} maxLength={NAME_MAX} autoComplete="nickname" onChange={event => setName(event.target.value)} /></label>
+      <label className="pk-nickname">Your nickname<input value={name} maxLength={NAME_MAX} autoComplete="nickname" onChange={event => setName(event.target.value)} /></label>
+      <section aria-label="Quick game" className="pk-quick">
+        <div><h3>Quick game with bots</h3><p>You and {QUICK_BOTS} bots, dealt right away.</p></div>
+        <button type="button" className="pk-button pk-primary" onClick={() => {
+          const value = normalizeName(name)
+          if (value) writeName(value)
+          setProblem('')
+          onQuick(value ?? 'Player')
+        }}>Quick game</button>
+      </section>
       <div className="pk-lobby-actions">
-        <section aria-label="Create a table"><h3>Host a table</h3><p>Get a code and a link to share. Add bots if friends are busy.</p>
+        <section aria-label="Create a table"><h3>Host a table</h3><p>Share a code with friends. Add bots any time.</p>
           <div className="pk-options">
             <label>Turn time<select value={turnSeconds} onChange={event => setTurnSeconds(Number(event.target.value) as TableSettings['turnSeconds'])}>{TURN_SECONDS.map(value => <option key={value} value={value}>{value} seconds</option>)}</select></label>
             <label>Starting chips<select value={stack} onChange={event => setStack(Number(event.target.value) as TableSettings['stack'])}>{STACK_SIZES.map(value => <option key={value} value={value}>{value.toLocaleString()}</option>)}</select></label>
@@ -71,7 +81,20 @@ export function Poker({ finish, onExit, onTurn }: GameProps) {
   }, [])
   useEffect(() => () => { timers.current.forEach(clearTimeout) }, [])
   const poker = usePokerTable(onReaction)
-  const { table, status } = poker
+  const { table, status, busy, error, command } = poker
+  // A quick game waiting to seat its bots and deal. Held in memory only, so a refresh drops it.
+  const quick = useRef<{ bots: number } | null>(null)
+  useEffect(() => {
+    const job = quick.current
+    if (!job) return
+    // Anything unexpected ends the automation and leaves an ordinary table.
+    if (error || status === 'idle' || status === 'reconnecting' || status === 'failed' || status === 'replaced') { quick.current = null; return }
+    if (!table || busy || status !== 'live') return
+    // The second check catches a bot that was asked for and never arrived.
+    if (!table.isHost || table.phase !== 'waiting' || table.seats.filter(seat => seat?.isBot).length < job.bots) { quick.current = null; return }
+    if (job.bots < QUICK_BOTS) { if (command({ type: 'addBot' })) job.bots++ }
+    else if (command({ type: 'start' })) quick.current = null
+  }, [table, status, busy, error, command])
   const seated = table !== null
   useEffect(() => { if (seated) clearTableParam() }, [seated])
   if (table) return <TableScreen table={table} status={status} error={poker.error} busy={poker.busy} api={poker} finish={finish} onExit={onExit ?? (() => {})} onTurn={onTurn} bubbles={bubbles} />
@@ -83,5 +106,5 @@ export function Poker({ finish, onExit, onTurn }: GameProps) {
     <p className="pk-message" role="alert">{poker.error || 'The table server could not be reached.'}</p>
     <div className="pk-lobby-actions"><button type="button" className="pk-button pk-primary" onClick={poker.retry}>Retry</button><button type="button" className="pk-button pk-quiet" onClick={poker.leave}>Forget this seat</button></div>
   </div>
-  return <Lobby onCreate={poker.create} onJoin={poker.join} onReturn={poker.retry} error={poker.error} notice={poker.notice} />
+  return <Lobby onQuick={name => { quick.current = { bots: 0 }; poker.create(name) }} onCreate={(name, options) => { quick.current = null; poker.create(name, options) }} onJoin={(code, name) => { quick.current = null; poker.join(code, name) }} onReturn={poker.retry} error={poker.error} notice={poker.notice} />
 }

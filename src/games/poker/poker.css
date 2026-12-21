@@ -1,14 +1,20 @@
 /* Lobby ------------------------------------------------------------------ */
 .pk-lobby, .pk-layer { --pk-on-accent: #17200b; --pk-danger: #c0432a; --pk-card-ink: #1b1a22; --pk-card-red: #b3261e; min-width: 0; overflow-wrap: anywhere; }
 [data-theme='office'] .pk-lobby, [data-theme='office'] .pk-layer { --pk-on-accent: #fff; --pk-danger: #a32f1a; }
-.pk-lobby { display: flex; flex-direction: column; gap: 16px; }
+.pk-lobby { display: flex; flex-direction: column; gap: 10px; }
 .pk-banner, .pk-message { margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--accent-soft); color: var(--text); font-size: .88rem; line-height: 1.6; }
 .pk-message button { margin-left: 8px; }
-.pk-form { display: flex; flex-direction: column; gap: 18px; }
-.pk-form label, .pk-options label { display: flex; flex-direction: column; gap: 8px; font-size: .88rem; }
+.pk-form { display: flex; flex-direction: column; gap: 10px; }
+.pk-form label, .pk-options label { display: flex; flex-direction: column; gap: 6px; font-size: .88rem; }
 .pk-form input, .pk-form select, .pk-toast input { min-height: 44px; padding: 10px 12px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font: inherit; width: 100%; max-width: 100%; }
 .pk-lobby-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.pk-lobby-actions section { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); }
+.pk-form .pk-nickname { flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pk-form .pk-nickname input { flex: 1 1 180px; width: auto; }
+.pk-quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; border: 2px solid var(--accent); border-radius: 16px; background: var(--accent-soft); }
+.pk-quick h3, .pk-quick p { margin: 0; }
+.pk-quick h3 { font-size: 1.1rem; }
+.pk-quick p { color: var(--muted); font-size: .85rem; }
+.pk-lobby-actions section { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); }
 .pk-lobby-actions h3 { margin: 0; font-size: 1.05rem; }
 .pk-lobby-actions p { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
 .pk-lobby-actions label { width: 100%; }
@@ -148,8 +154,9 @@ html.pk-locked, html.pk-locked body { overflow: hidden; }
 .pk-d-sm .pk-status, .pk-d-xs .pk-status { padding-right: 18px; }
 .pk-d-sm .pk-ring, .pk-d-xs .pk-ring { inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); }
 .pk-d-sm .pk-ring-secs, .pk-d-xs .pk-ring-secs { font-size: 8px; min-width: 12px; right: -4px; bottom: -4px; }
-.pk-empty-seat { display: grid; place-items: center; border: 2px dashed #ffffff30; border-radius: 14px; color: var(--pk-felt-muted); font-size: 11px; opacity: .8; }
-.pk-empty-seat .pk-button { width: 100%; height: 100%; min-height: 44px; padding: 0; border: 2px dashed #ffffff55; border-radius: 999px; background: #00000030; color: var(--pk-felt-text); font-size: 12px; }
+.pk-empty-seat { display: grid; place-items: center; font-size: 11px; }
+.pk-empty-seat > span, .pk-empty-seat .pk-button { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 44px; padding: 0; border: 2px dashed var(--pk-pod-edge); border-radius: 999px; background: var(--pk-pod); color: var(--pk-pod-muted); }
+.pk-empty-seat .pk-button { color: var(--pk-pod-text); font-size: 12px; }
 .pk-bets { position: absolute; inset: 0; pointer-events: none; }
 .pk-bet { display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 999px; background: #000b; color: #fff; font-size: var(--bet-font); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; border: 1px solid #ffffff44; box-sizing: border-box; }
 .pk-chips { width: 13px; height: 13px; flex: none; border-radius: 50%; background: var(--pk-chip); border: 2px dashed #fff; box-shadow: 0 3px 0 -1px var(--pk-chip), 0 3px 0 #0008; }

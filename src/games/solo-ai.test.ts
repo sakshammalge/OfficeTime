@@ -81,7 +81,7 @@ describe('hangman words', () => {
   })
 
   it('has valid themes with enough words', () => {
-    expect(hangmanThemes.map(theme => theme.id)).toEqual(['screen', 'animals', 'office'])
+    expect(hangmanThemes.map(theme => theme.id)).toEqual(['screen', 'animals', 'office', 'food', 'travel', 'sports', 'science'])
     for (const theme of hangmanThemes) {
       expect(theme.words.length).toBeGreaterThanOrEqual(30)
       expect(new Set(theme.words.map(word => word.toUpperCase())).size).toBe(theme.words.length)

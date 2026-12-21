@@ -1,5 +1,7 @@
 import { Component as ReactComponent, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+// Shared styles come first so each game's own stylesheet can override them.
+import './games.css'
 import { Memory } from './Memory'
 import { Snake } from './Snake'
 import { Puzzle } from './Puzzle'
@@ -13,7 +15,6 @@ import type { FinishClock, RecordScore } from './shared'
 import type { GameOutcome, GameResult, PlayMoment } from '../companion/dialogue'
 import { isSoloGame } from '../companion/activity'
 import type { GameActivity } from '../companion/activity'
-import './games.css'
 
 export type GameId = 'memory' | 'snake' | '2048' | 'reaction' | 'typing' | 'tictactoe' | 'stopwatch' | 'bollywood' | 'hangman' | 'battleship' | 'poker'
 type Props = {
@@ -40,14 +41,14 @@ class LoadGuard extends ReactComponent<{ children: ReactNode }, { failed: boolea
 const twoPlayerGames: readonly GameId[] = ['bollywood', 'hangman', 'battleship']
 
 const games = {
-  memory: { title: 'Matcha memory', subtitle: 'Eight pairs. One sharp mind.', Component: Memory },
+  memory: { title: 'Matcha memory', subtitle: 'Find every pair. One sharp mind.', Component: Memory },
   snake: { title: 'Snack break', subtitle: 'A little ambition. A very long snake.', Component: Snake },
   '2048': { title: 'Merge mission', subtitle: 'Small moves. Exponential possibilities.', Component: Puzzle },
   reaction: { title: 'Reflex relay', subtitle: 'Patience first. Lightning second.', Component: Reaction },
-  typing: { title: 'Keyboard sprint', subtitle: 'Thirty seconds in the flow zone.', Component: Typing },
+  typing: { title: 'Keyboard sprint', subtitle: 'Short sprints in the flow zone.', Component: Typing },
   tictactoe: { title: 'Three of a kind', subtitle: 'Your next move matters.', Component: TicTacToe },
   stopwatch: { title: 'Inner clock', subtitle: 'No clock. Just your sense of time.', Component: Stopwatch },
-  bollywood: { title: 'Whodunit', subtitle: 'Four categories. Forty candidates. One big reveal.', Component: Bollywood },
+  bollywood: { title: 'Whodunit', subtitle: 'Five categories. Forty candidates. One big reveal.', Component: Bollywood },
   hangman: { title: 'Hangman', subtitle: 'Your secret words. Their best guesses.', Component: Hangman },
   battleship: { title: 'Battleship', subtitle: 'Hide your fleet. Find theirs.', Component: Battleship },
   poker: { title: 'Poker night', subtitle: 'Play chips only. Real friends, one table.', Component: Poker },
@@ -60,9 +61,11 @@ function OpponentChoice({ onChoose }: { onChoose: (mode: 'solo' | 'duo') => void
     <h3 ref={title} tabIndex={-1}>Who are you playing against?</h3>
     <div className="game-category-grid game-opponent-grid" role="group" aria-label="Opponent">
       <button type="button" className="game-category" aria-label="Play with a friend · pass & play" onClick={() => onChoose('duo')}>
+        <i className="game-category-icon" aria-hidden="true">👥</i>
         <strong>Play with a friend · pass &amp; play</strong><span>Two players share this screen and take turns. Your companion stays out of it.</span>
       </button>
       <button type="button" className="game-category" aria-label="Play vs computer" onClick={() => onChoose('solo')}>
+        <i className="game-category-icon" aria-hidden="true">🤖</i>
         <strong>Play vs computer</strong><span>Play on your own against the computer. Your companion may cheer along.</span>
       </button>
     </div>
@@ -85,20 +88,26 @@ export function GamePanel({ game, bests, onRecord, onBack, onResult, onRestart, 
     return !active.current || window.confirm(`${action} this active run? Your current progress will be discarded.`)
   }
   function choose(next: 'solo' | 'duo') { setMode(next); onMode?.(next) }
+  // Unlike Restart, replay keeps the opponent. onRestart resets the app's solo flag, so the mode is reported after it.
+  function replay() {
+    active.current = false
+    onRestart?.()
+    if (mode) onMode?.(mode)
+    setRun(v => v + 1)
+  }
   return <section className="game-panel" aria-label={title}>
     <header className="game-header">
-      <div><p className="game-eyebrow">SIDEQUEST / PLAY MODE</p><h2>{title}</h2><p>{subtitle}</p></div>
+      <div className="game-heading"><h2>{title}</h2><p>{subtitle}</p></div>
       <div className="game-header-actions">
         <button type="button" className="game-button game-button-quiet"
           onClick={() => { if (mayDiscard('Leave')) onBack() }}>← Back to arcade</button>
-        {game !== 'poker' && <button type="button" className="game-button"
+        {game !== 'poker' && <button type="button" className="game-button game-button-quiet game-button-restart"
           onClick={() => { if (mayDiscard('Restart')) { active.current = false; setMode(null); onMode?.(null); onRestart?.(); setRun(v => v + 1) } }}>↻ Restart</button>}
       </div>
     </header>
     {twoPlayerGames.includes(game) && !mode ? <OpponentChoice key={`choice-${run}`} onChoose={choose} /> :
       <LoadGuard key={`${game}-${run}`}><Suspense fallback={<div className="game-content" role="status"><p className="game-hint">Loading&hellip;</p></div>}><Component bests={bests} onRecord={onRecord} onActive={onActive} onComplete={onComplete} onActivity={isSoloGame(game) ? onActivity : undefined}
         mode={twoPlayerGames.includes(game) ? mode ?? undefined : undefined} onMoment={onMoment}
-          finish={finish} onExit={onBack} onTurn={onTurn} /></Suspense></LoadGuard>}
-    <p className="game-footnote">Just a sidequest. Your finish-time countdown keeps running independently.</p>
+          finish={finish} onExit={onBack} onTurn={onTurn} onReplay={replay} /></Suspense></LoadGuard>}
   </section>
 }

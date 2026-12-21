@@ -139,6 +139,25 @@ export function computerMove(board: Mark[]): number {
   return move
 }
 
+export type TicLevel = 'easy' | 'clever' | 'unbeatable'
+function finishingMove(board: Mark[], mark: 'X' | 'O') {
+  return board.findIndex((cell, i) => !cell && ticOutcome(board.map((m, j) => j === i ? mark : m)) === mark)
+}
+export function computerMoveAt(board: Mark[], level: TicLevel, random = Math.random): number {
+  if (level === 'unbeatable') return computerMove(board)
+  const free = board.flatMap((mark, i) => mark ? [] : [i])
+  if (ticOutcome(board) || !free.length) return -1
+  const pick = (cells: number[]) => cells[Math.floor(random() * cells.length)]
+  const win = finishingMove(board, 'O')
+  if (level === 'easy') return win >= 0 && random() < .4 ? win : pick(free)
+  if (win >= 0) return win
+  const block = finishingMove(board, 'X')
+  if (block >= 0) return block
+  if (!board[4]) return 4
+  const corners = free.filter(i => i % 2 === 0)
+  return pick(corners.length ? corners : free)
+}
+
 export function normalizeHangmanWord(input: string): { word: string; error?: never } | { error: string; word?: never } {
   const word = input.trim().replace(/ +/g, ' ').toUpperCase()
   const letters = word.replace(/[^A-Z]/g, '').length
@@ -148,12 +167,20 @@ export function normalizeHangmanWord(input: string): { word: string; error?: nev
   return { word }
 }
 
-export function hangmanProgress(word: string, guesses: readonly string[]) {
+export function hangmanProgress(word: string, guesses: readonly string[], penalty = 0) {
   const letters = [...new Set(guesses.map(letter => letter.toUpperCase()).filter(letter => /^[A-Z]$/.test(letter)))]
   const wrong = letters.filter(letter => !word.includes(letter))
   const mask = [...word].map(letter => /[A-Z]/.test(letter) && !letters.includes(letter) ? '_' : letter)
-  const outcome = !mask.includes('_') ? 'solved' : wrong.length >= 6 ? 'lost' : 'playing'
+  const outcome = !mask.includes('_') ? 'solved' : wrong.length + penalty >= 6 ? 'lost' : 'playing'
   return { mask, wrong, outcome }
+}
+
+// A hint reveals one hidden letter and costs a life: once per word, and never the last life.
+export function hangmanHint(word: string, guesses: readonly string[], penalty: number, random = Math.random): string | null {
+  const { mask, wrong, outcome } = hangmanProgress(word, guesses, penalty)
+  if (penalty > 0 || outcome !== 'playing' || 6 - wrong.length < 2) return null
+  const hidden = [...new Set([...word].filter((_, i) => mask[i] === '_'))]
+  return hidden[Math.floor(random() * hidden.length)] ?? null
 }
 
 export const battleshipFleet = [
@@ -210,4 +237,78 @@ export function fireShot(fleet: readonly ShipPlacement[], shots: readonly number
     shots: next, hit: !!hit, sunk,
     won: fleet.every(ship => ship.cells.every(cell => next.includes(cell))), error: '',
   }
+}
+
+export const memorySizes = {
+  quick: { pairs: 6, moves: 'memoryMovesQuick', time: 'memoryTimeQuick' },
+  classic: { pairs: 8, moves: 'memoryMoves', time: 'memoryTime' },
+  big: { pairs: 12, moves: 'memoryMovesBig', time: 'memoryTimeBig' },
+} as const
+export type MemorySize = keyof typeof memorySizes
+export function memoryStars(moves: number, pairs: number) {
+  return moves <= Math.ceil(pairs * 1.5) ? 3 : moves <= Math.ceil(pairs * 2.25) ? 2 : 1
+}
+
+export const snakeSpeeds = {
+  chill: { ms: 190, key: 'snakeScoreChill' },
+  classic: { ms: 140, key: 'snakeScore' },
+  turbo: { ms: 95, key: 'snakeScoreTurbo' },
+} as const
+export type SnakeSpeed = keyof typeof snakeSpeeds
+// Up to two buffered turns; each is checked against the one before it.
+export function queueTurns(current: Direction, queue: readonly Direction[], next: Direction): Direction[] {
+  const previous = queue[queue.length - 1] ?? current
+  if (queue.length >= 2 || next === previous || next === opposite[previous]) return [...queue]
+  return [...queue, next]
+}
+
+export const BONUS_EVERY = 5
+export const BONUS_TICKS = 40
+export const BONUS_POINTS = 30
+export type SnakeRun = {
+  body: Point[]
+  food: Point | null
+  bonus: (Point & { ticks: number }) | null
+  score: number
+  eaten: number
+}
+export function advanceSnake(run: SnakeRun, direction: Direction, size: number, random = Math.random) {
+  const { body, ate, dead } = stepSnake(run.body, direction, run.food, size)
+  if (dead) return { ...run, ate: false, gotBonus: false, dead, won: false }
+  let { food, bonus, score, eaten } = run
+  const gotBonus = !!bonus && body[0].x === bonus.x && body[0].y === bonus.y
+  if (gotBonus) { score += BONUS_POINTS; bonus = null }
+  else if (bonus) bonus = bonus.ticks > 1 ? { ...bonus, ticks: bonus.ticks - 1 } : null
+  if (ate) {
+    score += 10
+    eaten++
+    food = freeFood(bonus ? [...body, bonus] : body, size, random)
+    if (!food && bonus) { bonus = null; food = freeFood(body, size, random) }
+    if (food && eaten % BONUS_EVERY === 0) {
+      const at = freeFood([...body, food], size, random)
+      bonus = at && { ...at, ticks: BONUS_TICKS }
+    }
+  }
+  return { body, food, bonus, score, eaten, ate, gotBonus, dead, won: !food }
+}
+
+export type TileMove = { from: number; to: number; value: number; merged: boolean }
+// Where every tile goes in a move. `merged` marks the tile that is absorbed into another.
+export function movePuzzleTiles(board: number[], direction: Direction): TileMove[] {
+  const moves: TileMove[] = []
+  for (let row = 0; row < 4; row++) {
+    const indices = Array.from({ length: 4 }, (_, column) => {
+      if (direction === 'left') return row * 4 + column
+      if (direction === 'right') return row * 4 + 3 - column
+      if (direction === 'up') return column * 4 + row
+      return (3 - column) * 4 + row
+    })
+    const filled = indices.filter(index => board[index])
+    for (let i = 0, slot = 0; i < filled.length; i++, slot++) {
+      const value = board[filled[i]]
+      moves.push({ from: filled[i], to: indices[slot], value, merged: false })
+      if (board[filled[i + 1]] === value) moves.push({ from: filled[++i], to: indices[slot], value, merged: true })
+    }
+  }
+  return moves
 }

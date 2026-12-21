@@ -1,7 +1,7 @@
 :root {
   font-family: 'Segoe UI', Arial, sans-serif;
   color: #eeeaf5;
-  background: #14131a;
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -12,6 +12,7 @@
   --border: #34303f;
   --accent: #d3ec9f;
   --accent-soft: #d3ec9f1c;
+  --on-accent: #17200b;
   --hero: #30243f;
   --hero-end: #211d31;
   --thought: #e7ddf0;
@@ -24,7 +25,7 @@
 }
 :root[data-theme='office'] {
   --bg: #f3efe7; --surface: #fffcf6; --text: #373b32; --muted: #6b7065;
-  --border: #d8d5c9; --accent: #456343; --accent-soft: #45634315;
+  --border: #d8d5c9; --accent: #456343; --accent-soft: #45634315; --on-accent: #fff;
   --hero: #e2e7d7; --hero-end: #cdd7c4; --thought: #e9d8bd; --thought-text: #4a3b2e;
 }
 * { box-sizing: border-box; }
