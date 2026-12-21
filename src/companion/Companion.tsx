@@ -5,7 +5,6 @@ import { characters } from './dialogue'
 import { CompanionArt } from './CompanionArt'
 import { useCompanion } from './useCompanion'
 import type { CompanionProps } from './useCompanion'
-import './companion.css'
 
 export function Companion(props: CompanionProps) {
   const companion = useCompanion(props)
