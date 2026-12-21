@@ -8,6 +8,10 @@ import type { DialogueRequest, PlayMoment } from './dialogue'
 import { useCompanion } from './useCompanion'
 import { createActivityFeed } from './activity'
 import type { CompanionProps } from './useCompanion'
+// Read from the theme mapping, so these tests hold whichever characters the themes use.
+const anime = characters[themeCharacters.anime].name
+const heroes = characters[themeCharacters.heroes].name
+const sitcom = characters[themeCharacters.office].name
 
 vi.mock('../../companion.config', async importOriginal => {
   // These suites exercise the manual-connect flow; Gemini's automatic connection is covered in companion-gemini.test.tsx.
@@ -67,11 +71,11 @@ it('keeps bounded histories per personality without persisting chat content', as
   expect(hook.result.current.currentHistory).toEqual([])
   act(() => vi.advanceTimersByTime(config.manualIntervalMs))
   await send(hook, 'A harmless caper')
-  expect(requests()[1]).toMatchObject({ character: 'quip', history: [] })
+  expect(requests()[1]).toMatchObject({ character: themeCharacters.heroes, history: [] })
   hook.rerender(themed('anime'))
   act(() => vi.advanceTimersByTime(config.manualIntervalMs))
   await send(hook, 'Another chapter')
-  expect(requests()[2]).toMatchObject({ character: 'rukai', history: [{ role: 'user', content: 'A quiet book break' }, { role: 'assistant', content: 'A tiny local hello.' }] })
+  expect(requests()[2]).toMatchObject({ character: themeCharacters.anime, history: [{ role: 'user', content: 'A quiet book break' }, { role: 'assistant', content: 'A tiny local hello.' }] })
   for (let i = 0; i < 10; i++) {
     act(() => vi.advanceTimersByTime(config.manualIntervalMs))
     await send(hook, `${i} ${'a'.repeat(800)}`)
@@ -237,7 +241,7 @@ it.each([
 ])('shows a $label length-timed speech bubble with chat closed', async ({ text, visibleAfter, goneAfter }) => {
   const activity = createActivityFeed()
   render(<Companion {...initial} activity={activity} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   fetcher.mockResolvedValueOnce(json({ reaction: text, model: activeModel }))
@@ -245,7 +249,7 @@ it.each([
   await reviewAfter()
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByText(text.trim())).toBeTruthy()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await reviewAfter(visibleAfter)
   expect(screen.getByText(text.trim())).toBeTruthy()
   await reviewAfter(goneAfter)
@@ -254,7 +258,7 @@ it.each([
 
 it('pauses a reaction while reading it and exposes dismissal without opening chat', async () => {
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   fetcher.mockResolvedValueOnce(json({ reaction: 'Stay a moment with this thought.', model: activeModel }))
@@ -320,14 +324,14 @@ it('surfaces a generation timeout and blocks overlong or too-frequent input', as
 
 it('renders AI output as text and exposes clear/hide/restore controls', async () => {
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fetcher.mockResolvedValueOnce(json({ text: '<img src=x onerror=alert(1)>', model: activeModel }))
-  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'hello' } })
+  fireEvent.change(screen.getByLabelText(`Message ${anime}`), { target: { value: 'hello' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
   expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy()
   expect(document.querySelector('img')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Clear chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Clear chat with ${anime}` }))
   expect(screen.queryByText('<img src=x onerror=alert(1)>')).toBeNull()
   fireEvent.click(screen.getByText('Companion settings'))
   fireEvent.click(screen.getByRole('button', { name: 'Hide companion' }))
@@ -340,53 +344,53 @@ it('opens saved-minimized companions, switches in place, and returns focus on Es
   localStorage.setItem(preferenceKey, JSON.stringify({ character: 'desmond', hidden: false, minimized: true, muted: false }))
   const view = render(<Companion {...themed('office')} />)
   expect(screen.queryByRole('dialog')).toBeNull()
-  fireEvent.mouseEnter(screen.getByRole('button', { name: 'Chat with Desmond' }))
+  fireEvent.mouseEnter(screen.getByRole('button', { name: `Chat with ${sitcom}` }))
   expect(fetcher).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Desmond' }))
-  expect(screen.getByRole('dialog', { name: "Desmond's desk chat" })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${sitcom}` }))
+  expect(screen.getByRole('dialog', { name: `${sitcom}'s desk chat` })).toBeTruthy()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Connect locally' }))
   fireEvent.click(screen.getByText('Companion settings'))
   expect(screen.queryByRole('combobox')).toBeNull()
   expect(screen.getByText(/Your companion follows the theme/)).toBeTruthy()
   view.rerender(<Companion {...themed('heroes')} />)
-  expect(screen.getByRole('dialog', { name: "Quip's desk chat" })).toBeTruthy()
+  expect(screen.getByRole('dialog', { name: `${heroes}'s desk chat` })).toBeTruthy()
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Quip' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Quip' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: `Chat with ${heroes}` }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${heroes}` }))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Quip' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: `Chat with ${heroes}` }))
   expect(fetcher).not.toHaveBeenCalled()
 })
 
 it('cancels a popup response when closed and never displays it after reopening', async () => {
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   let release!: (response: Response) => void
   fetcher.mockImplementationOnce(() => new Promise<Response>(resolve => { release = resolve }))
-  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'Pending thought' } })
+  fireEvent.change(screen.getByLabelText(`Message ${anime}`), { target: { value: 'Pending thought' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
   const signal = fetcher.mock.calls.at(-1)?.[1]?.signal
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   expect(signal?.aborted).toBe(true)
   await act(async () => release(json({ text: 'STALE POPUP RESPONSE', model: activeModel })))
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   expect(screen.queryByText('STALE POPUP RESPONSE')).toBeNull()
   expect(screen.queryByText('Pending thought')).toBeNull()
 })
 
 it('removes the popup for private play and keeps old chat out of public result settings', async () => {
   const view = render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
-  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'PERSONAL CHAT' } })
+  fireEvent.change(screen.getByLabelText(`Message ${anime}`), { target: { value: 'PERSONAL CHAT' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
   view.rerender(<Companion {...initial} suppressed resultOnly />)
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
   view.rerender(<Companion {...initial} resultOnly />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   expect(screen.getByRole('dialog')).toBeTruthy()
   expect(screen.queryByRole('log')).toBeNull()
   expect(screen.queryByRole('textbox')).toBeNull()
@@ -405,7 +409,7 @@ it('does not manufacture completion without a valid timer and reports invalid pr
 })
 
 it.each([
-  { theme: 'anime', name: 'Rukai' }, { theme: 'heroes', name: 'Quip' }, { theme: 'office', name: 'Desmond' },
+  { theme: 'anime', name: anime }, { theme: 'heroes', name: heroes }, { theme: 'office', name: sitcom },
 ] as const)('shows $name for the $theme theme, with in-character countdown lines', ({ theme, name }) => {
   const deadline = initial.now + 10_000
   render(<Companion {...themed(theme)} timer={{ id: 'soon', start: initial.now - 1000, deadline, completed: false }} />)
@@ -418,24 +422,24 @@ it.each([
 
 it('discards a reply that arrives after a theme switch and keeps each chat separate', async () => {
   const view = render(<Companion {...themed('anime')} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
-  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'For the mage' } })
+  fireEvent.change(screen.getByLabelText(`Message ${anime}`), { target: { value: 'For the mage' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
   await act(async () => vi.advanceTimersByTimeAsync(config.manualIntervalMs))
   let release!: (response: Response) => void
   fetcher.mockImplementationOnce(() => new Promise<Response>(resolve => { release = resolve }))
-  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'Still pending' } })
+  fireEvent.change(screen.getByLabelText(`Message ${anime}`), { target: { value: 'Still pending' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
   const signal = fetcher.mock.calls.at(-1)?.[1]?.signal
   view.rerender(<Companion {...themed('heroes')} />)
   expect(signal?.aborted).toBe(true)
-  expect(screen.getByRole('dialog', { name: "Quip's desk chat" })).toBeTruthy()
+  expect(screen.getByRole('dialog', { name: `${heroes}'s desk chat` })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Cancel response' })).toBeNull()
   await act(async () => release(json({ text: 'STALE MAGE REPLY', model: activeModel })))
   expect(screen.queryByText('STALE MAGE REPLY')).toBeNull()
   expect(screen.queryByText('For the mage')).toBeNull()
-  expect(screen.getByLabelText<HTMLTextAreaElement>('Message Quip').value).toBe('')
+  expect(screen.getByLabelText<HTMLTextAreaElement>(`Message ${heroes}`).value).toBe('')
   view.rerender(<Companion {...themed('anime')} />)
   expect(screen.getByText('For the mage')).toBeTruthy()
   expect(screen.queryByText('Still pending')).toBeNull()
@@ -462,7 +466,7 @@ it('sends exactly the public moment as a commentary request and labels the bubbl
   await reviewAfter(20_000)
   const next = tic('player-block')
   await act(async () => hook.rerender({ ...initial, moment: next }))
-  expect(requests()).toEqual([{ character: 'rukai', kind: 'commentary', moment: next.moment }])
+  expect(requests()).toEqual([{ character: themeCharacters.anime, kind: 'commentary', moment: next.moment }])
   expect(hook.result.current.bubble).toBe('A tiny local hello.')
   expect(hook.result.current.bubbleKind).toBe('commentary')
   // The next review tick lands 40s after the spoken commentary, inside the 60s speech cooldown.
@@ -472,15 +476,15 @@ it('sends exactly the public moment as a commentary request and labels the bubbl
 
 it('shows the rooting heading for commentary and keeps the review heading', async () => {
   const view = render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   await act(async () => view.rerender(<Companion {...initial} moment={tic('win')} />))
-  expect(screen.getByText('Rukai / LOCAL AI · ROOTING FOR THE COMPUTER')).toBeTruthy()
+  expect(screen.getByText(`${anime} / LOCAL AI · ROOTING FOR THE COMPUTER`)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Dismiss companion reaction' }))
   fetcher.mockResolvedValueOnce(json({ reaction: 'A review thought.', model: activeModel }))
   await reviewAfter(config.speechIntervalMs)
-  expect(screen.getByText('Rukai / LOCAL AI REACTION')).toBeTruthy()
+  expect(screen.getByText(`${anime} / LOCAL AI REACTION`)).toBeTruthy()
 })
 
 it.each(['muted', 'hidden', 'suppressed', 'document-hidden', 'not-connected'] as const)('skips commentary when %s', async reason => {
@@ -506,7 +510,7 @@ it('coalesces moments while chat is busy, keeping the latest and never overwriti
   await act(async () => hook.rerender({ ...initial, moment: tic('computer-threat') }))
   expect(commentaryRequests()).toHaveLength(0)
   await act(async () => { resolve(json({ text: 'Hi there.', model: activeModel })) })
-  expect(commentaryRequests()).toEqual([{ character: 'rukai', kind: 'commentary', moment: { game: 'tictactoe', event: 'win', board: 'XXXOO----' } }])
+  expect(commentaryRequests()).toEqual([{ character: themeCharacters.anime, kind: 'commentary', moment: { game: 'tictactoe', event: 'win', board: 'XXXOO----' } }])
 })
 
 it('keeps only the latest non-result moment while busy', async () => {

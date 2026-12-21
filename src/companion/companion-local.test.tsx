@@ -2,7 +2,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Companion } from './Companion'
+import { characters, themeCharacters } from './dialogue'
 import type { CompanionProps } from './useCompanion'
+// Read from the theme mapping, so these tests hold whichever characters the themes use.
+const anime = characters[themeCharacters.anime].name
 
 vi.mock('../../companion.config', async importOriginal => {
   const original = await importOriginal<typeof import('../../companion.config')>()
@@ -26,19 +29,19 @@ it('keeps local wording, with no Google notice, when the provider is local', asy
   fetcher.mockImplementation(async url => String(url).endsWith('/status') ? json({ model: 'phi-4-mini-instruct-openvino-gpu:2' }) :
     json({ text: 'A local hello.', model: 'phi-4-mini-instruct-openvino-gpu:2' }))
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   expect(screen.queryByText(/sent to Google/)).toBeNull()
   expect(screen.queryByRole('button', { name: 'Connect to Gemini' })).toBeNull()
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   expect(screen.getByText('Connected locally')).toBeTruthy()
-  fireEvent.change(screen.getByLabelText(/Message Rukai/), { target: { value: 'Hi' } })
+  fireEvent.change(screen.getByLabelText(new RegExp(`Message ${anime}`)), { target: { value: 'Hi' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
-  expect(screen.getByText('Rukai / Local AI')).toBeTruthy()
+  expect(screen.getByText(`${anime} / Local AI`)).toBeTruthy()
 })
 it('reports local wording when the local runtime fails', async () => {
   fetcher.mockResolvedValueOnce(json({ error: 'Local AI is unavailable.' }, 503))
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   expect(screen.getByText('Local AI needs attention')).toBeTruthy()
 })

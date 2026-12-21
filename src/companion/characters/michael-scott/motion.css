@@ -1,0 +1,8 @@
+.companion-michael-scott .companion-body { animation: michael-bob 4.8s ease-in-out infinite; }
+.companion-michael-scott .companion-brow { animation: michael-brow 9s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-michael-scott .companion-body { animation: michael-shimmy 1.1s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-michael-scott .companion-right-arm { transform-origin: 136px 103px; animation: michael-wave .7s ease-in-out infinite; }
+@keyframes michael-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes michael-brow { 0%, 66%, 82%, 100% { transform: translateY(0); } 72%, 77% { transform: translateY(-3px); } }
+@keyframes michael-shimmy { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes michael-wave { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(8deg); } }

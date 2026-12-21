@@ -1,0 +1,8 @@
+.companion-satoru-gojo .companion-body { animation: gojo-bob 5s ease-in-out infinite; }
+.companion-satoru-gojo .companion-brow { animation: gojo-brow 8s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-satoru-gojo .companion-body { animation: gojo-tilt 1.2s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-satoru-gojo .companion-right-arm { transform-origin: 136px 103px; animation: gojo-wave .7s ease-in-out infinite; }
+@keyframes gojo-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-.5deg); } }
+@keyframes gojo-brow { 0%, 70%, 84%, 100% { transform: translateY(0); } 75%, 79% { transform: translateY(-3px); } }
+@keyframes gojo-tilt { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes gojo-wave { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(8deg); } }

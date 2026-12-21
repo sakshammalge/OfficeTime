@@ -1,11 +1,14 @@
 import type { CharacterId, TimerStage } from './dialogue'
 // Shared styles come first so each character's motion.css is bundled after them.
 import './companion.css'
+import { Deadpool } from './characters/deadpool/Art'
 import { Desmond } from './characters/desmond/Art'
+import { MichaelScott } from './characters/michael-scott/Art'
 import { Quip } from './characters/quip/Art'
 import { Rukai } from './characters/rukai/Art'
+import { SatoruGojo } from './characters/satoru-gojo/Art'
 
-const characterArt = { rukai: Rukai, quip: Quip, desmond: Desmond }
+const characterArt = { rukai: Rukai, quip: Quip, desmond: Desmond, 'satoru-gojo': SatoruGojo, deadpool: Deadpool, 'michael-scott': MichaelScott }
 
 export function CompanionArt({ character, stage }: { character: CharacterId; stage: TimerStage }) {
   const Character = characterArt[character]

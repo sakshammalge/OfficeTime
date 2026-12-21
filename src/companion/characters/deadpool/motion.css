@@ -1,0 +1,8 @@
+.companion-deadpool .companion-body { animation: deadpool-bob 4s ease-in-out infinite; }
+.companion-deadpool .companion-brow { animation: deadpool-brow 7s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-deadpool .companion-body { animation: deadpool-wiggle .8s ease-in-out infinite; }
+.companion-launcher:is(:hover, :focus-visible) .companion-deadpool .companion-right-arm { transform-origin: 135px 104px; animation: deadpool-wave .6s ease-in-out infinite; }
+@keyframes deadpool-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes deadpool-brow { 0%, 68%, 80%, 100% { transform: translateY(0); } 72%, 76% { transform: translateY(-3px); } }
+@keyframes deadpool-wiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes deadpool-wave { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(12deg); } }
