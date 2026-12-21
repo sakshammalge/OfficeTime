@@ -6,7 +6,7 @@ export type SoloGame = typeof soloGames[number]
 export const interfaceActions = [
   'site-opened', 'navigation', 'theme-changed', 'sound-toggled', 'countdown-set', 'countdown-cleared',
   'countdown-settings-toggled', 'notice-dismissed', 'game-opened', 'game-left', 'game-restarted',
-  'companion-opened', 'companion-closed', 'character-changed', 'companion-hidden', 'companion-restored',
+  'companion-opened', 'companion-closed', 'companion-hidden', 'companion-restored',
   'reactions-muted', 'reactions-unmuted', 'chat-cleared', 'connection-checked', 'chat-sent', 'reaction-dismissed',
 ] as const
 export const gameActions = ['start', 'move', 'match', 'mismatch', 'food', 'pause', 'resume', 'false-start', 'typed', 'practice-only'] as const

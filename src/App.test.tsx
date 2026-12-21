@@ -44,7 +44,7 @@ it('logs public controls for model review with chat closed and clears the feed a
     json({ model: activeModel }) : json({ reaction: null, model: activeModel }))
   localStorage.setItem('unrelated-private-note', 'NEVER SEND THIS')
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   fireEvent.click(screen.getByRole('button', { name: /Heroes/ }))
@@ -67,6 +67,18 @@ it('logs public controls for model review with chat closed and clears the feed a
   expect(batches()[1].activities).toEqual([{ count: 1, event: { kind: 'interface', action: 'theme-changed' } }])
   expect(JSON.stringify(batches())).not.toContain('NEVER SEND THIS')
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('changes the desk companion when a theme button is clicked', () => {
+  render(<App />)
+  expect(screen.getByRole('button', { name: 'Chat with Rukai' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /Heroes/ }))
+  expect(screen.getByRole('button', { name: 'Chat with Quip' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Chat with Rukai' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /Sitcom/ }))
+  expect(screen.getByRole('button', { name: 'Chat with Desmond' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /Anime/ }))
+  expect(screen.getByRole('button', { name: 'Chat with Rukai' })).toBeTruthy()
 })
 
 it('completes at zero, persists completion, and does not replay the celebration on refresh', () => {
@@ -128,10 +140,10 @@ it('completes silently during Inner Clock without a late companion response or r
   let resolve!: (response: Response) => void
   const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({ model: activeModel }))
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fetcher.mockImplementationOnce(() => new Promise<Response>(done => { resolve = done }))
-  fireEvent.change(screen.getByLabelText('Message Mira'), { target: { value: 'Will this arrive too late?' } })
+  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'Will this arrive too late?' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
   fireEvent.click(screen.getByRole('button', { name: 'Play Inner Clock' }))
   await act(async () => {
@@ -255,7 +267,7 @@ it('labels the two-player cards with both modes and sends moments only from tict
   for (const name of ['Whodunit', 'Hangman', 'Battleship']) {
     expect(screen.getByRole('button', { name: `Play ${name}` }).textContent).toContain('1–2 PLAYERS · VS COMPUTER OR PASS & PLAY')
   }
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   fireEvent.click(screen.getByRole('button', { name: 'Play Hangman' }))
@@ -264,7 +276,7 @@ it('labels the two-player cards with both modes and sends moments only from tict
   fireEvent.click(screen.getByRole('button', { name: 'Play Tic-Tac-Tactics' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Emit moment' })))
   const bodies = fetcher.mock.calls.filter(([url]) => String(url).endsWith('/chat')).map(([, init]) => JSON.parse(String(init?.body)))
-  expect(bodies).toEqual([{ character: 'mira', kind: 'commentary', moment: { game: 'tictactoe', event: 'win', board: 'XXXOO----' } }])
+  expect(bodies).toEqual([{ character: 'rukai', kind: 'commentary', moment: { game: 'tictactoe', event: 'win', board: 'XXXOO----' } }])
   expect(screen.getByText('The computer says hi.')).toBeTruthy()
   expect(screen.getByText(/ROOTING FOR THE COMPUTER/)).toBeTruthy()
 })
@@ -274,7 +286,7 @@ it('hides the companion and tells it nothing while poker is open, even after it 
   const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => String(url).endsWith('/status') ?
     json({ model: activeModel }) : json({ reaction: null, model: activeModel }))
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   fireEvent.click(screen.getByRole('button', { name: 'Play Poker' }))

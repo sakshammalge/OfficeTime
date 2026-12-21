@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { activeModel, companionConfig as config, providerLabel } from '../../companion.config'
-import { defaultPreferences, isObject, parsePreferences, preferenceKey, reactionDuration, timerStage, trimHistory } from './dialogue'
+import { defaultPreferences, isObject, parsePreferences, preferenceKey, reactionDuration, themeCharacters, timerStage, trimHistory } from './dialogue'
 import type { CharacterId, DialogueRequest, GameResult, PlayMoment, Preferences, Turn } from './dialogue'
 import { createActivityFeed } from './activity'
 import type { ActivityFeed, ReviewContext, SiteContext } from './activity'
@@ -53,9 +53,9 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
   const [flush, setFlush] = useState(0)
   const [bubbleHeld, setBubbleHeld] = useState(false)
   const [open, setOpen] = useState(false)
-  const [histories, setHistories] = useState<Record<CharacterId, Turn[]>>({ mira: [], pip: [], kiko: [] })
+  const [histories, setHistories] = useState<Record<CharacterId, Turn[]>>({ rukai: [], quip: [], desmond: [] })
   const historiesRef = useRef(histories)
-  const recentReactions = useRef<Record<CharacterId, string[]>>({ mira: [], pip: [], kiko: [] })
+  const recentReactions = useRef<Record<CharacterId, string[]>>({ rukai: [], quip: [], desmond: [] })
   const mounted = useRef(false)
   const ready = useRef(false)
   const epoch = useRef(0)
@@ -73,7 +73,9 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
   const lastTimer = useRef('')
   const lastResult = useRef(result?.id)
   const stage = timerStage(timer, now)
-  const currentHistory = histories[preferences.character]
+  // The visual theme alone decides who sits on the desk; each character keeps a separate chat.
+  const character = themeCharacters[site.theme]
+  const currentHistory = histories[character]
   const context: ReviewContext = { ...site, stage, remainingSeconds: !timer || stage === 'unset' ? null : stage === 'complete' ? 0 : Math.max(1, Math.ceil((timer.deadline - now) / 1000)) }
   const timerSignature = timer ? `${timer.id}:${context.remainingSeconds}` : ''
 
@@ -97,6 +99,17 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
     lastTimer.current = timerSignature
   }
   const resetActivityForTransition = useEffectEvent(forgetPendingActivity)
+  // Cancels in-flight work and clears its visible state, so nothing from before a transition can arrive after it.
+  function resetTransientState() {
+    invalidate()
+    setPending(false)
+    setReviewing(false)
+    setBubble('')
+    setBubbleHeld(false)
+    setError('')
+    setConnection(current => current === 'checking' ? 'disconnected' : current)
+  }
+  const resetForTransition = useEffectEvent(resetTransientState)
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -107,18 +120,17 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
     }
   }, [])
   useLayoutEffect(() => {
-    invalidate()
     feed.setSuppressed(suppressed)
     resetActivityForTransition()
     // oxlint-disable-next-line react/set-state-in-effect -- Cancel external work before a privacy or preference transition paints.
-    setPending(false)
-    setReviewing(false)
-    setBubble('')
-    setBubbleHeld(false)
+    resetForTransition()
     if (suppressed || preferences.hidden) setOpen(false)
-    setError('')
-    setConnection(current => current === 'checking' ? 'disconnected' : current)
-  }, [suppressed, resultOnly, preferences.character, preferences.hidden, feed])
+  }, [suppressed, resultOnly, preferences.hidden, feed])
+  // A new theme brings a new character. Public activity is kept, so the theme change itself can be noticed.
+  useLayoutEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- Cancel the previous character's work before the new one paints.
+    resetForTransition()
+  }, [character])
   useLayoutEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- Close the prior chat when the public/private game mode changes.
     setOpen(false)
@@ -146,7 +158,6 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
       if (busy.current === 'review') cancel()
       forgetPendingActivity()
     } else cancel()
-    if (change.character !== undefined) feed.record({ kind: 'interface', action: 'character-changed' })
     if (change.hidden !== undefined) feed.record({ kind: 'interface', action: change.hidden ? 'companion-hidden' : 'companion-restored' })
     if (change.muted !== undefined) feed.record({ kind: 'interface', action: change.muted ? 'reactions-muted' : 'reactions-unmuted' })
     setBubble('')
@@ -273,7 +284,7 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
     if (!ready.current) { setError(`Connect to ${config.provider === 'gemini' ? 'Gemini' : 'the local model'} before sending.`); return false }
     lastManual.current = Date.now()
     feed.record({ kind: 'interface', action: 'chat-sent' })
-    return generate({ character: preferences.character, kind: 'chat', input: trimmed, history: historiesRef.current[preferences.character], stage })
+    return generate({ character, kind: 'chat', input: trimmed, history: historiesRef.current[character], stage })
   }
   const review = useEffectEvent(() => {
     const time = Date.now()
@@ -285,7 +296,7 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
     cursor.current = batch.cursor
     lastTimer.current = timerSignature
     lastReview.current = time
-    void generate({ character: preferences.character, kind: 'review', activities: batch.activities, context, recentReactions: recentReactions.current[preferences.character] })
+    void generate({ character, kind: 'review', activities: batch.activities, context, recentReactions: recentReactions.current[character] })
   })
   const playMoment = useEffectEvent((next: PlayMoment) => {
     if (suppressed || preferences.hidden || preferences.muted || document.hidden || !ready.current || Date.now() < restingUntil.current) { pendingMoment.current = null; return }
@@ -303,7 +314,7 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
       return
     }
     lastCommentary.current = Date.now()
-    void generate({ character: preferences.character, kind: 'commentary', moment: next })
+    void generate({ character, kind: 'commentary', moment: next })
   })
   const momentId = moment?.id
   useEffect(() => {
@@ -338,14 +349,14 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
 
   function clearChat() {
     cancel()
-    historiesRef.current = { ...historiesRef.current, [preferences.character]: [] }
+    historiesRef.current = { ...historiesRef.current, [character]: [] }
     setHistories(historiesRef.current)
     setBubble('')
     setError('')
     feed.record({ kind: 'interface', action: 'chat-cleared' })
   }
   return {
-    preferences, storageError, connection, error, quietError, pending, reviewing, bubble, bubbleKind, open, currentHistory, stage,
+    character, preferences, storageError, connection, error, quietError, pending, reviewing, bubble, bubbleKind, open, currentHistory, stage,
     changePreferences, connect, send, cancel, clearChat, closeChat, holdReaction: setBubbleHeld,
     dismissReaction: () => { setBubble(''); setBubbleHeld(false); feed.record({ kind: 'interface', action: 'reaction-dismissed' }) },
     toggleChat: () => {
