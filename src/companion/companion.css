@@ -80,4 +80,14 @@
 @keyframes companion-cape-flutter { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(-12deg); } }
 @media (max-width: 480px) { .companion-launcher { width: 94px; }.companion-panel { max-height: calc(100dvh - 136px); }.companion-chat-heading { flex-wrap: wrap; }.companion-turn { max-width: 100%; } }
 @media (max-height: 500px) { .companion-speech { max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }.companion-speech-heading { position: sticky; top: -12px; background: var(--surface); } }
+/* Phones with a game open: tuck the companion into the corner, clear of the board. */
+@media (max-width: 640px) {
+  .app.has-game:has(.desk-companion), .app.has-game:has(.companion-restore) { padding-bottom: 96px; }
+  .has-game :is(.desk-companion, .companion-restore) { right: max(6px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); }
+  .has-game .companion-launcher { width: 56px; min-height: 44px; }
+  .has-game .companion-launcher-name { display: none; }
+  .has-game .companion-speech { max-height: 110px; overflow-y: auto; overscroll-behavior: contain; }
+  .has-game .companion-speech::after { display: none; }
+  .has-game .companion-restore { padding: 8px 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .companion-art * { animation: none !important; transition: none !important; } }

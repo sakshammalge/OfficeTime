@@ -1,4 +1,4 @@
-import { battleshipFleet, fleetReady, placeShip, shuffled, type ShipPlacement } from './rules'
+import { battleshipFleet, fleetReady, placeShip, shipFootprint, shuffled, type ShipPlacement } from './rules'
 
 export function randomFleet(random = Math.random): ShipPlacement[] {
   for (;;) {
@@ -58,6 +58,39 @@ export function computerTarget(shots: readonly number[], hits: readonly number[]
   const untried = Array.from({ length: 100 }, (_, cell) => cell).filter(open)
   const parity = untried.filter(cell => (Math.floor(cell / 10) + cell % 10) % 2 === 0)
   return pick(parity.length ? parity : untried, random)
+}
+
+export type BattleLevel = 'easy' | 'normal' | 'hard'
+const untriedCells = (shots: readonly number[]) => Array.from({ length: 100 }, (_, cell) => cell).filter(cell => !shots.includes(cell))
+
+// Counts every way the remaining ships could still lie, favouring placements through unsunk hits.
+function hardTarget(shots: readonly number[], hits: readonly number[], sunkCells: readonly number[], lengths: readonly number[], random: () => number) {
+  const live = new Set(hits.filter(cell => !sunkCells.includes(cell)))
+  const blocked = new Set([...shots.filter(cell => !live.has(cell)), ...sunkCells])
+  const score = new Array<number>(100).fill(0)
+  for (const length of lengths) {
+    for (const vertical of [false, true]) {
+      for (let start = 0; start < 100; start++) {
+        const { cells } = shipFootprint(start, length, vertical)
+        if (!cells.length || cells.some(cell => blocked.has(cell))) continue
+        const covered = cells.filter(cell => live.has(cell)).length
+        if (live.size && !covered) continue
+        for (const cell of cells) if (!live.has(cell)) score[cell] += 20 ** covered
+      }
+    }
+  }
+  const open = untriedCells(shots)
+  const best = Math.max(...open.map(cell => score[cell]))
+  return best > 0 ? pick(open.filter(cell => score[cell] === best), random) : computerTarget(shots, hits, sunkCells, random)
+}
+
+export function levelTarget(level: BattleLevel, shots: readonly number[], hits: readonly number[], sunkCells: readonly number[], lengths: readonly number[], random = Math.random): number {
+  if (level === 'hard') return hardTarget(shots, hits, sunkCells, lengths, random)
+  if (level === 'easy') {
+    const following = hits.some(cell => !sunkCells.includes(cell)) && random() < 0.5
+    if (!following) return pick(untriedCells(shots), random)
+  }
+  return computerTarget(shots, hits, sunkCells, random)
 }
 
 export function pickHangmanWords(list: readonly string[], rounds: number, random = Math.random): string[] {

@@ -1,3 +1,4 @@
+import rosters from './whodunit-rosters.json' with { type: 'json' }
 import traits from './whodunit-traits.json' with { type: 'json' }
 import type { WhodunitCategoryId } from '../companion/dialogue.ts'
 
@@ -59,9 +60,15 @@ const menus: Record<WhodunitCategoryId, [id: string, trait: string, label: strin
 function displayName(name: string) {
   return name.replace(/ \([^)]*\)/g, '').trim()
 }
+const lettersIn = (name: string) => displayName(name).replace(/[^\p{L}]/gu, '')
 const nameQuestions: WhodunitQuestion[] = [
   { id: 'name-a-m', label: 'Does the name shown on the card start with a letter from A to M?', answer: name => /^[A-M]/i.test(displayName(name)) },
   { id: 'name-one-word', label: 'Is the name shown on the card a single word?', answer: name => !/\s/.test(displayName(name)) },
+  { id: 'name-last-a-m', label: 'Does the last word of the name shown start with a letter from A to M?', answer: name => /^[A-M]/i.test(displayName(name).split(/\s+/).pop()!) },
+  { id: 'name-ends-vowel', label: 'Does the name shown end with a vowel (a, e, i, o, u)?', answer: name => /[aeiou]$/i.test(displayName(name)) },
+  { id: 'name-12-letters', label: 'Does the name shown have 12 or more letters?', answer: name => lettersIn(name).length >= 12 },
+  { id: 'name-double-letter', label: 'Does the name shown have a double letter, such as "ll"?', answer: name => /(\p{L})\1/iu.test(displayName(name)) },
+  { id: 'name-has-h', label: 'Does the name shown contain the letter H?', answer: name => /h/i.test(displayName(name)) },
 ]
 
 const cache = new Map<WhodunitCategoryId, WhodunitQuestion[]>()
@@ -70,8 +77,9 @@ export function questionsFor(category: WhodunitCategoryId): WhodunitQuestion[] {
   if (cached) return cached
   const people = table[category]
   const questions: WhodunitQuestion[] = menus[category].map(([id, trait, label]) => ({ id, label, answer: name => people[name]?.[trait] ?? false }))
-  // No cricketer has a one-word name, so that question could never split this category.
-  questions.push(...nameQuestions.filter(question => category !== 'cricketers' || question.id !== 'name-one-word'))
+  // A name question that answers the same for the whole roster is left out.
+  const names = rosters.find(roster => roster.id === category)!.entries.map(entry => entry[0]!)
+  questions.push(...nameQuestions.filter(question => new Set(names.map(question.answer)).size === 2))
   cache.set(category, questions)
   return questions
 }

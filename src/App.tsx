@@ -16,10 +16,10 @@ const games: { id: GameId; name: string; tag: string; description: string; recor
   { id: 'snake', name: 'Pixel Snake', tag: 'THE CLASSIC, RELOADED', description: 'Small snake. Big snack ambitions.', record: 'snakeScore', unit: 'pts' },
   { id: '2048', name: '2048', tag: 'ONE MORE MERGE', description: 'Slide, combine, and chase the big one.', record: 'puzzleScore', unit: 'pts' },
   { id: 'reaction', name: 'Lightning Reflex', tag: 'BLINK AND YOU MISS IT', description: 'How fast is your inner superhero?', record: 'reactionMs', unit: 'ms' },
-  { id: 'typing', name: 'Typing Sprint', tag: 'FINGERS, MEET FLOW', description: 'Find your rhythm in a 30-second dash.', record: 'typingWpm', unit: 'WPM' },
+  { id: 'typing', name: 'Typing Sprint', tag: 'FINGERS, MEET FLOW', description: 'Find your rhythm in a quick typing dash.', record: 'typingWpm', unit: 'WPM' },
   { id: 'tictactoe', name: 'Tic-Tac-Tactics', tag: 'A WORTHY LITTLE RIVAL', description: 'You, a clever computer, and nine squares.', record: 'tttDraws', unit: 'draws' },
   { id: 'stopwatch', name: 'Inner Clock', tag: 'TRUST YOUR TIMING', description: 'Count in your mind. Stop on the dot.', record: 'stopwatchErrorMs', unit: 'ms error' },
-  { id: 'bollywood', name: 'Whodunit', tag: 'FOUR CATEGORIES, ONE MYSTERY', description: '40 candidates. Ask, eliminate, and guess.', record: '', unit: '' },
+  { id: 'bollywood', name: 'Whodunit', tag: 'FIVE CATEGORIES, ONE MYSTERY', description: '40 candidates. Ask, eliminate, and guess.', record: '', unit: '' },
   { id: 'hangman', name: 'Hangman', tag: 'A WORD BETWEEN FRIENDS', description: 'Set a secret. Swap roles. Guess together.', record: '', unit: '' },
   { id: 'battleship', name: 'Battleship', tag: 'SMALL OCEAN, BIG RIVALRY', description: 'Place your fleet. Make every missile count.', record: '', unit: '' },
   { id: 'poker', name: 'Poker', tag: 'ONE TABLE, ALL YOUR FRIENDS', description: 'Texas hold\u2019em for 2\u20138 players, with play chips only.', record: '', unit: '' },
@@ -84,6 +84,7 @@ function App() {
   const innerClock = useRef(false)
   const handled = useRef<string | null>(null)
   const arcadeHeading = useRef<HTMLHeadingElement>(null)
+  const appTop = useRef<HTMLDivElement>(null)
   const timer = saved.timer
   const now = useClock(handleCompletion)
   // Independent of the companion's Mute/Hide. No request while Inner Clock is open.
@@ -94,6 +95,8 @@ function App() {
   const theme = themes.find(t => t.id === saved.theme)!
   const progress = timer ? Math.min(100, Math.max(0, (now - timer.start) / (timer.deadline - timer.start) * 100)) : 0
   const privateGame = !!activeGame && privateGames.includes(activeGame) && !soloMode
+  // Summed across the unlabelled record and each difficulty.
+  const tttTotal = (kind: 'Wins' | 'Draws' | 'Losses') => ['', 'Easy', 'Clever'].reduce((sum, level) => sum + (saved.bests[`ttt${kind}${level}`] ?? 0), 0)
 
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.hidden)
@@ -236,10 +239,12 @@ function App() {
     setSoloMode(false)
     setMoment(null)
     setActiveGame(game)
+    // Instant, so it also suits reduced motion. Optional call: jsdom has no scrollIntoView.
+    appTop.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' })
   }
 
   return (
-    <div className={`app ${activeGame ? 'has-game' : ''}`}>
+    <div ref={appTop} className={`app ${activeGame ? 'has-game' : ''}`}>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar">
         <a className="brand" href="#main" aria-label="Office Sidequests home" onClick={() => activity.record({ kind: 'interface', action: 'navigation' })}><span className="brand-mark"><Logo /></span><span>office<span className="brand-light">sidequests</span><span className="brand-dot">.</span></span></a>
@@ -276,7 +281,7 @@ function App() {
               <div className="timer-options"><button className="text-button" aria-pressed={saved.sound} onClick={() => void toggleSound()}>{saved.sound ? '\u266b Sound on' : '\u266a Sound off'}</button>{timer && <button className="text-button" onClick={clearTimer}>Clear timer</button>}<span>Next occurrence of your chosen time</span></div>
             </div>
           </div>
-          <aside className="thought-card"><div className="thought-heading"><span>{'\u2726'}</span><p>A MOMENT OF<br />PERSPECTIVE</p><span className="thought-number">01 / DAY</span></div><div className="quote-mark" aria-hidden="true">{'\u201c'}</div><blockquote>{aiThought ?? dailyThought(now)}</blockquote><div className="thought-bottom"><span className="thought-line" /><p>THOUGHT OF THE DAY<span>{aiThought ? `Written by ${providerLabel}` : 'From the built-in collection'}</span></p><span className="thought-flower" aria-hidden="true">{'\u2733'}</span></div></aside>
+          <aside className="thought-card"><div className="thought-heading"><span>{'\u2726'}</span><p>A MOMENT OF <br />PERSPECTIVE</p><span className="thought-number">01 / DAY</span></div><div className="quote-mark" aria-hidden="true">{'\u201c'}</div><blockquote>{aiThought ?? dailyThought(now)}</blockquote><div className="thought-bottom"><span className="thought-line" /><p>THOUGHT OF THE DAY<span>{aiThought ? `Written by ${providerLabel}` : 'From the built-in collection'}</span></p><span className="thought-flower" aria-hidden="true">{'\u2733'}</span></div></aside>
         </section>}
 
         <Companion timer={timer} now={now} result={gameResult} moment={moment} resultOnly={privateGame} activity={activity}
@@ -296,12 +301,12 @@ function App() {
             activity.setSuppressed(mode !== 'solo')
           }} onMoment={activeGame === 'tictactoe' || activeGame === 'bollywood' ? next => setMoment({ id: ++momentCount.current, moment: next }) : undefined} /> : <div className="game-grid">{games.map((game, index) => <button key={game.id} className={`game-card card-${game.id}`} onClick={() => launchGame(game.id)} aria-label={`Play ${game.name}`}>
             <div className="card-art"><span className="card-index">{String(index + 1).padStart(2, '0')}</span><GameArt kind={game.id}/><span className="play-orb" aria-hidden="true">{'\u2197'}</span></div>
-            <div className="card-info"><span className="card-tag">{game.tag}</span><h3>{game.name}</h3><p>{game.description}</p><div className="card-bottom"><span>{['bollywood', 'hangman', 'battleship'].includes(game.id) ? '1\u20132 PLAYERS \u00b7 VS COMPUTER OR PASS & PLAY' : game.id === 'poker' ? '2\u20138 PLAYERS \u00b7 ONLINE \u00b7 PLAY CHIPS ONLY' : game.id === 'tictactoe' ? `${saved.bests.tttWins ?? 0}W \u00b7 ${saved.bests.tttDraws ?? 0}D \u00b7 ${saved.bests.tttLosses ?? 0}L` : saved.bests[game.record] === undefined ? 'A fresh personal best awaits' : `PERSONAL BEST \u00b7 ${Math.round(saved.bests[game.record])} ${game.unit}`}</span><strong>Play <span aria-hidden="true">{'\u2192'}</span></strong></div></div>
+            <div className="card-info"><span className="card-tag">{game.tag}</span><h3>{game.name}</h3><p>{game.description}</p><div className="card-bottom"><span>{['bollywood', 'hangman', 'battleship'].includes(game.id) ? '1\u20132 PLAYERS \u00b7 VS COMPUTER OR PASS & PLAY' : game.id === 'poker' ? '2\u20138 PLAYERS \u00b7 ONLINE \u00b7 PLAY CHIPS ONLY' : game.id === 'tictactoe' ? `${tttTotal('Wins')}W \u00b7 ${tttTotal('Draws')}D \u00b7 ${tttTotal('Losses')}L` : saved.bests[game.record] === undefined ? 'A fresh personal best awaits' : `PERSONAL BEST \u00b7 ${Math.round(saved.bests[game.record])} ${game.unit}`}</span><strong>Play <span aria-hidden="true">{'\u2192'}</span></strong></div></div>
           </button>)}</div>}
         </section>
         <div className="gentle-note"><span aria-hidden="true">{'\u2727'}</span><p>A little downtime is still your time. Make it a good one.</p><span aria-hidden="true">{'\u2727'}</span></div>
       </main>
-      <footer><span className="footer-brand">office sidequests<span>.</span></span><p>Local-first. No accounts. Poker sends your nickname and moves to this site\u2019s table server. {companionConfig.provider === 'gemini' ? 'Companion chat uses Google Gemini only after you connect.' : 'Companion chat stays on this device.'}</p><span className="footer-note">A countdown, not an attendance tracker.</span></footer>
+      <footer><span className="footer-brand">office sidequests<span>.</span></span><p>Local-first. No accounts. Poker sends your nickname and moves to this site&rsquo;s table server. {companionConfig.provider === 'gemini' ? 'Companion chat uses Google Gemini only after you connect.' : 'Companion chat stays on this device.'}</p><span className="footer-note">A countdown, not an attendance tracker.</span></footer>
     </div>
   )
 }

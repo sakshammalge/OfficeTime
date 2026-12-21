@@ -1,53 +1,52 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Metric, type GameProps } from './shared'
+import { HowToPlay, Metric, ResultCard, type GameProps } from './shared'
 import { shuffled } from './rules'
-import { whodunitCategories, type WhodunitCategory } from './whodunit-catalog'
-import { PhotoCredit } from './PhotoCredit'
+import { photoDescription, usePhotoFallback, type WhodunitCategory } from './whodunit-catalog'
 import { questionsFor } from './whodunit-questions'
+import { CategoryPicker, PhotoCredits, RevealCard, StarCard } from './whodunit-cards'
 import type { WhodunitCategoryId } from '../companion/dialogue'
 
-type Asked = { id: string; label: string; answer: boolean }
+type Asked = { id: string; label: string; answer: boolean; ruled: number }
 
-function photoDescription(candidate: WhodunitCategory['candidates'][number]) {
-  return `${candidate.inCharacter ? 'In-character photo; played by' : 'Actor photo:'} ${candidate.subject.replace(' (actor)', '')}`
-}
+const PAR = 7
+const COMPANION_HINT = 'Your desk companion roots for the computer when connected to the AI.'
 
 export function WhodunitSolo(props: GameProps) {
   const [category, setCategory] = useState<WhodunitCategory | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (!category) title.current?.focus() }, [category])
   if (category) return <SoloRound {...props} category={category} />
-  return <div className="game-content">
-    <h3 ref={title} tabIndex={-1}>Choose a Whodunit category</h3>
-    <p className="game-rules">Choose a category. The computer secretly picks one of its 40 candidates, then you ask yes/no questions from a menu to narrow the field. Every answer is true, and the board rules candidates out for you. Guess correctly to win; a wrong final guess loses.</p>
-    <div className="game-category-grid" aria-label="Whodunit categories">
-      {whodunitCategories.map(option => <button key={option.id} type="button" className="game-category" onClick={() => setCategory(option)}>
-        <strong>{option.label}</strong><span>{option.description}</span><small>40 candidates · vs computer</small>
-      </button>)}
-    </div>
-    <p className="game-hint">Sitcom cards use in-character photographs from TVmaze. Superhero and Harry Potter cards currently use actor portraits, not movie stills. Hover a card for the performer and film/show. Missing photos are explicitly marked with initials. Your desk companion roots for the computer when connected to the AI.</p>
-  </div>
+  return <CategoryPicker titleRef={title} detail="40 candidates · vs computer" onChoose={setCategory} note={COMPANION_HINT}
+    rules={<p>The computer secretly picks one of 40 candidates. Ask yes/no questions from the menu and the board rules candidates out for you. Every answer is true. A wrong final guess loses.</p>} />
 }
 
-function SoloRound({ onActive, onComplete, onRecord, onMoment, bests, category }: GameProps & { category: WhodunitCategory }) {
+function SoloRound({ onActive, onComplete, onRecord, onMoment, onReplay, onExit, bests, category }: GameProps & { category: WhodunitCategory }) {
   const categoryId = category.id as WhodunitCategoryId
   const questions = useMemo(() => questionsFor(categoryId), [categoryId])
   const [secret] = useState(() => category.candidates[Math.floor(Math.random() * category.candidates.length)].name)
   const [deck] = useState(() => shuffled(category.candidates))
+  const [previousBest] = useState(() => bests.whodunitSoloQuestions)
   const [asked, setAsked] = useState<Asked[]>([])
   const [guessing, setGuessing] = useState(false)
   const [guess, setGuess] = useState<string | null>(null)
   const [result, setResult] = useState<'win' | 'loss' | null>(null)
-  const [unavailablePhotos, setUnavailablePhotos] = useState<string[]>([])
+  const photos = usePhotoFallback()
   const heading = useRef<HTMLHeadingElement>(null)
+  const finale = useRef<HTMLDivElement>(null)
   const started = useRef(false)
   const fewSent = useRef(false)
   const reported = useRef(false)
 
   const remaining = useMemo(() => category.candidates.filter(candidate =>
     asked.every(item => questions.find(question => question.id === item.id)!.answer(candidate.name) === item.answer)).map(candidate => candidate.name), [asked, category, questions])
-  const photoCredits = category.candidates.filter(candidate => candidate.photo)
   const detail = category.candidates.find(candidate => candidate.name === guess)
+  const open = questions.filter(question => !asked.some(item => item.id === question.id))
+  const groups = [
+    { label: 'About them', list: open.filter(question => !question.id.startsWith('name-')) },
+    { label: 'About the name', list: open.filter(question => question.id.startsWith('name-')) },
+  ]
+  const used = asked.length
+  const stars = used <= 5 ? 3 : used <= PAR ? 2 : 1
 
   useEffect(() => {
     onActive(true)
@@ -59,6 +58,7 @@ function SoloRound({ onActive, onComplete, onRecord, onMoment, bests, category }
     started.current = true
     onMoment?.({ game: 'bollywood', event: 'start', category: categoryId, question: null, answer: null, remaining: category.candidates.length })
   }, [onMoment, categoryId, category.candidates.length])
+  useEffect(() => { if (result) finale.current?.focus({ preventScroll: true }) }, [result])
 
   function ask(id: string) {
     if (result || asked.some(item => item.id === id)) return
@@ -66,7 +66,7 @@ function SoloRound({ onActive, onComplete, onRecord, onMoment, bests, category }
     const answer = question.answer(secret)
     const after = remaining.filter(name => question.answer(name) === answer).length
     const before = remaining.length
-    setAsked(current => [...current, { id, label: question.label, answer }])
+    setAsked(current => [...current, { id, label: question.label, answer, ruled: before - after }])
     if (before >= 4 && (before - after) * 2 >= before) {
       onMoment?.({ game: 'bollywood', event: 'big-elimination', category: categoryId, question: id, answer, remaining: after })
     }
@@ -74,6 +74,11 @@ function SoloRound({ onActive, onComplete, onRecord, onMoment, bests, category }
       fewSent.current = true
       onMoment?.({ game: 'bollywood', event: 'few-left', category: categoryId, question: id, answer, remaining: after })
     }
+  }
+
+  function startGuess(star: string | null = remaining.length === 1 ? remaining[0] : null) {
+    setGuessing(true)
+    setGuess(star)
   }
 
   function confirmGuess() {
@@ -88,74 +93,76 @@ function SoloRound({ onActive, onComplete, onRecord, onMoment, bests, category }
     onComplete?.(outcome)
   }
 
-  const status = result === 'win' ? `Correct! The secret candidate was ${secret}. You needed ${asked.length} ${asked.length === 1 ? 'question' : 'questions'}.`
+  const status = result === 'win' ? `Correct! The secret candidate was ${secret}. You needed ${used} ${used === 1 ? 'question' : 'questions'}.`
     : result === 'loss' ? `Not quite. You guessed ${guess}, but the secret candidate was ${secret}.`
-    : guessing ? guess ? `Guess ${guess}? A wrong final guess loses the round. Confirm below or cancel.` : 'Select a remaining candidate. A wrong final guess loses the round.'
-    : asked.length ? 'Ask another question from the menu, or make a final guess when you are ready.' : 'The computer has picked a secret candidate. Ask a question to start narrowing them down.'
+    : guessing ? guess ? `Guess ${guess}? A wrong final guess loses the round. Confirm or cancel.` : 'Select a remaining candidate. A wrong final guess loses the round.'
+    : used ? 'Ask another question, or tap a card to make your final guess.' : 'The computer has picked a secret candidate. Ask a question to narrow them down.'
 
-  return <div className="game-content">
-    <div className="game-metrics">
-      <Metric label="Questions asked" value={asked.length} />
-      <Metric label="Candidates left" value={remaining.length} />
-      <Metric label="Best (fewest)" value={bests.whodunitSoloQuestions ?? '-'} />
-    </div>
-    <p className="game-rules"><strong>{category.label} · 40 candidates · vs computer.</strong> Ask yes/no questions to rule candidates out, then make a final guess. Answers are always true and cards are eliminated for you.</p>
-    <p className="game-hint">Your desk companion roots for the computer when connected to the AI.</p>
-    <h3 ref={heading} tabIndex={-1}>{result ? (result === 'win' ? 'You cracked the case!' : 'The computer wins this round') : guessing ? 'Make your final guess' : 'Interrogate the board'}</h3>
-    <p className="game-status" role="status">{status}
-      {detail?.context && !result && <span className="game-candidate-detail"> {detail.context} · {photoDescription(detail)}.</span>}</p>
-    <div className="game-whosolo-layout">
-      <div className="game-whosolo-panel">
-        <h4>Questions</h4>
-        <div className="game-whosolo-menu" aria-label="Question menu">
-          {questions.map(question => <button key={question.id} type="button" className="game-button game-button-quiet"
-            disabled={!!result || guessing || asked.some(item => item.id === question.id)} onClick={() => ask(question.id)}>{question.label}</button>)}
-        </div>
-        <h4>History</h4>
-        {asked.length === 0 ? <p className="game-hint">No questions asked yet.</p> :
-          <ol className="game-whosolo-history" aria-label="Question history">
-            {asked.map(item => <li key={item.id}>Q: {item.label} — {item.answer ? 'Yes' : 'No'}</li>)}
-          </ol>}
-        <div className="game-bollywood-actions">
-          {result ? <p className="game-hint">Use Restart above for a fresh round.</p> : guessing ? <>
-            <button type="button" className="game-button" disabled={!guess} onClick={confirmGuess}>Confirm final guess</button>
-            <button type="button" className="game-button game-button-quiet" onClick={() => { setGuessing(false); setGuess(null) }}>Cancel guess</button>
-          </> : <button type="button" className="game-button game-button-quiet" onClick={() => setGuessing(true)}>Make a final guess</button>}
+  return <div className="game-content wd-wide">
+    <div className="wd-solo">
+      <div className="wd-side">
+        {!result && <div className="game-metrics">
+          <Metric label="Questions asked" value={used} />
+          <Metric label="Candidates left" value={remaining.length} />
+          <Metric label="Best (fewest)" value={bests.whodunitSoloQuestions ?? '-'} />
+        </div>}
+        {result ? <div ref={finale} tabIndex={-1} className="wd-finale">
+          <ResultCard title={result === 'win' ? 'You cracked the case!' : 'The computer wins this round'}
+            detail={result === 'win' ? <><span className="wd-stars" aria-hidden="true">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span> {stars} of 3 stars</> : 'Better luck with the next suspect.'}
+            stats={[{ label: 'Questions used', value: used }, { label: 'Par', value: PAR }, { label: 'Best before', value: previousBest ?? '-' }]}
+            newBest={result === 'win' && (previousBest === undefined || used < previousBest)}
+            onReplay={onReplay} onExit={onExit}>
+            <RevealCard candidate={category.candidates.find(candidate => candidate.name === secret)!} photos={photos} label={<p><strong>{secret}</strong></p>} />
+          </ResultCard>
+        </div> : <>
+          <p className="wd-odds">{remaining.length === 1 ? '1 candidate left. Make your guess.' : `${remaining.length} candidates left, 1 in ${remaining.length} chance`}<small>Par {PAR} questions</small></p>
+          <div className={`game-bollywood-actions ${guessing ? 'wd-bar' : ''}`}>
+            {guessing ? <>
+              <button type="button" className="game-button" disabled={!guess} onClick={confirmGuess}>Confirm final guess</button>
+              <button type="button" className="game-button game-button-quiet" onClick={() => { setGuessing(false); setGuess(null) }}>Cancel guess</button>
+            </> : <button type="button" className="game-button" onClick={() => startGuess()}>Make a final guess</button>}
+          </div>
+        </>}
+        <div className="wd-scroll">
+          {!result && <div className="game-whosolo-menu" aria-label="Question menu">
+            {groups.filter(group => group.list.length).map(group => <div key={group.label} role="group" aria-label={group.label}>
+              <h4>{group.label}</h4>
+              {group.list.map(question => {
+                const spent = remaining.every(name => question.answer(name) === question.answer(remaining[0]))
+                return <button key={question.id} type="button" className="game-button game-button-quiet"
+                  disabled={guessing || spent} onClick={() => ask(question.id)}>{question.label}{spent && <small> No longer helps</small>}</button>
+              })}
+            </div>)}
+          </div>}
+          <h4>History</h4>
+          {used === 0 ? <p className="game-hint">No questions asked yet.</p> :
+            <ol className="game-whosolo-history" aria-label="Question history">
+              {asked.map(item => <li key={item.id}>Q: {item.label} — <b className={`wd-badge ${item.answer ? 'wd-yes' : 'wd-no'}`}>{item.answer ? 'Yes' : 'No'}</b><small> · ruled out {item.ruled}</small></li>)}
+            </ol>}
         </div>
       </div>
-      <div className="game-whosolo-board">
+      <div className="wd-main">
+        <h3 ref={heading} tabIndex={-1}>{result ? 'Case closed' : guessing ? 'Make your final guess' : 'Interrogate the board'}</h3>
+        <p className="game-status" role="status">{status}
+          {detail?.context && !result && <span className="game-candidate-detail"> {detail.context} · {photoDescription(detail)}.</span>}</p>
         <div className="game-bollywood-grid" aria-label={`${category.label} candidate board`}>
           {deck.map((candidate, i) => {
             const star = candidate.name
-            const photo = candidate.photo
             const out = !remaining.includes(star)
             const revealed = !!result && star === secret
             const selected = guessing && guess === star
-            return <button key={star} type="button"
-              className={`game-star ${out ? 'game-star-eliminated' : ''} ${(selected || revealed) && !out ? 'game-star-selected' : ''}`}
-              title={candidate.context ? `${star} - ${candidate.context}. ${photoDescription(candidate)}` : star}
-              aria-label={guessing && !out ? `Guess ${star}` : `${star}${out ? ', ruled out' : revealed ? ', the secret candidate' : ''}`}
-              aria-pressed={guessing ? selected : undefined} disabled={!guessing || out} onClick={() => setGuess(star)}>
-              <span className={`game-star-avatar game-star-color-${i % 4}`} aria-hidden="true">
-                {!photo || unavailablePhotos.includes(star) ? star.split(' ').map(part => part[0]).join('') :
-                  <img className={candidate.inCharacter ? 'game-character-photo' : undefined} src={`${import.meta.env.BASE_URL}${photo.src}`} alt="" loading="lazy" decoding="async"
-                    onError={() => setUnavailablePhotos(current => current.includes(star) ? current : [...current, star])} />}
-              </span>
-              <strong>{star.replace(/ \([^)]*\)/g, '')}</strong>
-              {(!photo || unavailablePhotos.includes(star)) && <span className="game-star-caption">Photo unavailable - showing initials</span>}
-            </button>
+            return <StarCard key={star} candidate={candidate} color={i % 4} photos={photos}
+              state={out ? 'out' : selected || revealed ? 'selected' : ''}
+              label={guessing && !out ? `Guess ${star}` : `${star}${out ? ', ruled out' : revealed ? ', the secret candidate' : ''}`}
+              pressed={guessing ? selected : undefined} disabled={!!result || out} onClick={() => guessing ? setGuess(star) : startGuess(star)} />
           })}
         </div>
       </div>
     </div>
-    {photoCredits.length > 0 && <details className="game-photo-credits">
-      <summary>Photo credits and licenses</summary>
-      <p>
-        {photoCredits.some(candidate => candidate.inCharacter) && <>Character photographs supplied by <a href="https://www.tvmaze.com" target="_blank" rel="noopener noreferrer">TVmaze</a> under its <a href="https://www.tvmaze.com/api#images" target="_blank" rel="noopener noreferrer">image API terms</a>. TVmaze API data is <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>; underlying image rights remain with their respective owners. </>}
-        {photoCredits.some(candidate => !candidate.inCharacter && 'source' in candidate.photo!) && <>Portraits from Wikimedia Commons are cropped for display and retain their linked licenses. {category.fictional && 'These are performer portraits, not character stills. '}</>}
-        Images are resized for card display. No endorsement by the people, studios, or photographers is implied.
-      </p>
-      <ul>{photoCredits.map(candidate => <li key={candidate.name}><PhotoCredit photo={candidate.photo!} /></li>)}</ul>
-    </details>}
+    <HowToPlay>
+      <p><strong>{category.label} · 40 candidates · vs computer.</strong> Ask yes/no questions to rule candidates out, then make a final guess. Answers are always true. Win in 5 questions or fewer for 3 stars, {PAR} or fewer for 2.</p>
+      <p>{COMPANION_HINT}</p>
+    </HowToPlay>
+    <PhotoCredits category={category} />
   </div>
 }

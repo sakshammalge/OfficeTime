@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import rosters from './whodunit-rosters.json'
 import portraits from './whodunit-photos.json'
 import characterPhotos from './whodunit-character-photos.json'
@@ -22,3 +23,16 @@ export const whodunitCategories = rosters.map(category => ({
 }))
 
 export type WhodunitCategory = typeof whodunitCategories[number]
+export type Candidate = WhodunitCategory['candidates'][number]
+
+export function photoDescription(candidate: Candidate) {
+  return `${candidate.inCharacter ? 'In-character photo; played by' : 'Actor photo:'} ${candidate.subject.replace(/ \([^)]*\)$/, '')}`
+}
+
+export function usePhotoFallback() {
+  const [failed, setFailed] = useState<string[]>([])
+  return {
+    missing: (candidate: Candidate) => !candidate.photo || failed.includes(candidate.name),
+    fail: (name: string) => setFailed(current => current.includes(name) ? current : [...current, name]),
+  }
+}
