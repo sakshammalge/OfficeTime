@@ -11,13 +11,13 @@ import type { AppOptions } from './index.ts'
 import { createLimits } from './limits.ts'
 
 const KEY = 'test-key-SECRET-123'
-const chat = { character: 'mira', kind: 'chat', input: 'Hello', history: [], stage: 'unset' }
+const chat = { character: 'rukai', kind: 'chat', input: 'Hello', history: [], stage: 'unset' }
 const review = {
-  character: 'pip', kind: 'review', recentReactions: [],
+  character: 'quip', kind: 'review', recentReactions: [],
   activities: [{ count: 8, event: { kind: 'game', game: '2048', action: 'move', metrics: { score: 128, highestTile: 32 } } }],
   context: { game: '2048', theme: 'anime', sound: false, stage: 'unset', remainingSeconds: null },
 }
-const commentary = { character: 'kiko', kind: 'commentary', moment: { game: 'tictactoe', event: 'start', board: '---------' } }
+const commentary = { character: 'desmond', kind: 'commentary', moment: { game: 'tictactoe', event: 'start', board: '---------' } }
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const completion = (content: string) => json({ choices: [{ message: { content } }] })
 const upstream = vi.fn<typeof fetch>()

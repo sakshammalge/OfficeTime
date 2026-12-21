@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { activeModel, companionConfig as config } from '../../companion.config'
 import { Companion } from './Companion'
-import { parsePreferences, preferenceKey, timerStage } from './dialogue'
+import { characters, parsePreferences, preferenceKey, themeCharacters, timerStage } from './dialogue'
 import type { DialogueRequest, PlayMoment } from './dialogue'
 import { useCompanion } from './useCompanion'
 import { createActivityFeed } from './activity'
@@ -28,6 +28,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetcher)
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+type Theme = 'anime' | 'heroes' | 'office'
+const themed = (theme: Theme): CompanionProps => ({ ...initial, site: { game: null, theme, sound: false } })
 function setup(props = initial) {
   return renderHook((value: CompanionProps) => useCompanion(value), { initialProps: props })
 }
@@ -61,14 +63,15 @@ it('keeps bounded histories per personality without persisting chat content', as
   expect(fetcher).not.toHaveBeenCalled()
   await connect(hook)
   await send(hook, 'A quiet book break')
-  act(() => hook.result.current.changePreferences({ character: 'pip' }))
+  hook.rerender(themed('heroes'))
+  expect(hook.result.current.currentHistory).toEqual([])
   act(() => vi.advanceTimersByTime(config.manualIntervalMs))
   await send(hook, 'A harmless caper')
-  expect(requests()[1]).toMatchObject({ character: 'pip', history: [] })
-  act(() => hook.result.current.changePreferences({ character: 'mira' }))
+  expect(requests()[1]).toMatchObject({ character: 'quip', history: [] })
+  hook.rerender(themed('anime'))
   act(() => vi.advanceTimersByTime(config.manualIntervalMs))
   await send(hook, 'Another chapter')
-  expect(requests()[2]).toMatchObject({ character: 'mira', history: [{ role: 'user', content: 'A quiet book break' }, { role: 'assistant', content: 'A tiny local hello.' }] })
+  expect(requests()[2]).toMatchObject({ character: 'rukai', history: [{ role: 'user', content: 'A quiet book break' }, { role: 'assistant', content: 'A tiny local hello.' }] })
   for (let i = 0; i < 10; i++) {
     act(() => vi.advanceTimersByTime(config.manualIntervalMs))
     await send(hook, `${i} ${'a'.repeat(800)}`)
@@ -90,7 +93,7 @@ it.each(['switch', 'clear', 'hide', 'close', 'private', 'result-only', 'unmount'
   let promise = Promise.resolve(false)
   act(() => { promise = hook.result.current.send('Do not keep this late turn') })
   expect(hook.result.current.pending).toBe(true)
-  if (action === 'switch') act(() => hook.result.current.changePreferences({ character: 'kiko' }))
+  if (action === 'switch') hook.rerender(themed('office'))
   if (action === 'clear') act(() => hook.result.current.clearChat())
   if (action === 'hide') act(() => hook.result.current.changePreferences({ hidden: true }))
   if (action === 'close') act(() => hook.result.current.closeChat())
@@ -100,6 +103,8 @@ it.each(['switch', 'clear', 'hide', 'close', 'private', 'result-only', 'unmount'
   let accepted = true
   await act(async () => { resolve(json({ text: 'STALE RESPONSE', model: activeModel })); accepted = await promise })
   expect(accepted).toBe(false)
+  // An unmounted hook keeps its last rendered state, so only live ones can report pending.
+  if (action !== 'unmount') expect(hook.result.current.pending).toBe(false)
   expect(hook.result.current.currentHistory).toEqual([])
   expect(hook.result.current.bubble).toBe('')
 })
@@ -232,7 +237,7 @@ it.each([
 ])('shows a $label length-timed speech bubble with chat closed', async ({ text, visibleAfter, goneAfter }) => {
   const activity = createActivityFeed()
   render(<Companion {...initial} activity={activity} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   fetcher.mockResolvedValueOnce(json({ reaction: text, model: activeModel }))
@@ -240,7 +245,7 @@ it.each([
   await reviewAfter()
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByText(text.trim())).toBeTruthy()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Mira' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await reviewAfter(visibleAfter)
   expect(screen.getByText(text.trim())).toBeTruthy()
   await reviewAfter(goneAfter)
@@ -249,7 +254,7 @@ it.each([
 
 it('pauses a reaction while reading it and exposes dismissal without opening chat', async () => {
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   fetcher.mockResolvedValueOnce(json({ reaction: 'Stay a moment with this thought.', model: activeModel }))
@@ -315,16 +320,16 @@ it('surfaces a generation timeout and blocks overlong or too-frequent input', as
 
 it('renders AI output as text and exposes clear/hide/restore controls', async () => {
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fetcher.mockResolvedValueOnce(json({ text: '<img src=x onerror=alert(1)>', model: activeModel }))
-  fireEvent.change(screen.getByLabelText('Message Mira'), { target: { value: 'hello' } })
+  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'hello' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
   expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy()
   expect(document.querySelector('img')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Clear chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Clear chat with Rukai' }))
   expect(screen.queryByText('<img src=x onerror=alert(1)>')).toBeNull()
-  fireEvent.click(screen.getByText('Character & settings'))
+  fireEvent.click(screen.getByText('Companion settings'))
   fireEvent.click(screen.getByRole('button', { name: 'Hide companion' }))
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Show desk companion' }))
@@ -332,54 +337,56 @@ it('renders AI output as text and exposes clear/hide/restore controls', async ()
 })
 
 it('opens saved-minimized companions, switches in place, and returns focus on Escape or close', () => {
-  localStorage.setItem(preferenceKey, JSON.stringify({ character: 'kiko', hidden: false, minimized: true, muted: false }))
-  render(<Companion {...initial} />)
+  localStorage.setItem(preferenceKey, JSON.stringify({ character: 'desmond', hidden: false, minimized: true, muted: false }))
+  const view = render(<Companion {...themed('office')} />)
   expect(screen.queryByRole('dialog')).toBeNull()
-  fireEvent.mouseEnter(screen.getByRole('button', { name: 'Chat with Kiko' }))
+  fireEvent.mouseEnter(screen.getByRole('button', { name: 'Chat with Desmond' }))
   expect(fetcher).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Kiko' }))
-  expect(screen.getByRole('dialog', { name: "Kiko's desk chat" })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Desmond' }))
+  expect(screen.getByRole('dialog', { name: "Desmond's desk chat" })).toBeTruthy()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Connect locally' }))
-  fireEvent.click(screen.getByText('Character & settings'))
-  fireEvent.change(screen.getByRole('combobox', { name: 'Your companion' }), { target: { value: 'pip' } })
-  expect(screen.getByRole('dialog', { name: "Pip's desk chat" })).toBeTruthy()
+  fireEvent.click(screen.getByText('Companion settings'))
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.getByText(/Your companion follows the theme/)).toBeTruthy()
+  view.rerender(<Companion {...themed('heroes')} />)
+  expect(screen.getByRole('dialog', { name: "Quip's desk chat" })).toBeTruthy()
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Pip' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Pip' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Quip' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Quip' }))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Pip' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Quip' }))
   expect(fetcher).not.toHaveBeenCalled()
 })
 
 it('cancels a popup response when closed and never displays it after reopening', async () => {
   render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   let release!: (response: Response) => void
   fetcher.mockImplementationOnce(() => new Promise<Response>(resolve => { release = resolve }))
-  fireEvent.change(screen.getByLabelText('Message Mira'), { target: { value: 'Pending thought' } })
+  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'Pending thought' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
   const signal = fetcher.mock.calls.at(-1)?.[1]?.signal
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   expect(signal?.aborted).toBe(true)
   await act(async () => release(json({ text: 'STALE POPUP RESPONSE', model: activeModel })))
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   expect(screen.queryByText('STALE POPUP RESPONSE')).toBeNull()
   expect(screen.queryByText('Pending thought')).toBeNull()
 })
 
 it('removes the popup for private play and keeps old chat out of public result settings', async () => {
   const view = render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
-  fireEvent.change(screen.getByLabelText('Message Mira'), { target: { value: 'PERSONAL CHAT' } })
+  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'PERSONAL CHAT' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
   view.rerender(<Companion {...initial} suppressed resultOnly />)
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
   view.rerender(<Companion {...initial} resultOnly />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   expect(screen.getByRole('dialog')).toBeTruthy()
   expect(screen.queryByRole('log')).toBeNull()
   expect(screen.queryByRole('textbox')).toBeNull()
@@ -391,9 +398,58 @@ it('does not manufacture completion without a valid timer and reports invalid pr
   expect(timerStage(null, initial.now)).toBe('unset')
   expect(timerStage({ id: 'bad', start: 5, deadline: 4, completed: true }, initial.now)).toBe('unset')
   expect(() => parsePreferences('{"character":"__proto__"}')).toThrow('invalid')
-  localStorage.setItem(preferenceKey, '{"character":"unknown"}')
+  expect(() => parsePreferences('{"hidden":"yes","minimized":false,"muted":false}')).toThrow('invalid')
+  localStorage.setItem(preferenceKey, '{"character":"kiko","hidden":false,"minimized":false,"muted":1}')
   render(<Companion {...initial} />)
   expect(screen.getByText(/Could not restore companion settings/)).toBeTruthy()
+})
+
+it.each([
+  { theme: 'anime', name: 'Rukai' }, { theme: 'heroes', name: 'Quip' }, { theme: 'office', name: 'Desmond' },
+] as const)('shows $name for the $theme theme, with in-character countdown lines', ({ theme, name }) => {
+  const deadline = initial.now + 10_000
+  render(<Companion {...themed(theme)} timer={{ id: 'soon', start: initial.now - 1000, deadline, completed: false }} />)
+  fireEvent.click(screen.getByRole('button', { name: `Chat with ${name}` }))
+  expect(screen.getByRole('dialog', { name: `${name}'s desk chat` })).toBeTruthy()
+  const character = characters[themeCharacters[theme]]
+  expect(character.name).toBe(name)
+  expect(document.querySelector('.companion-activity')?.textContent).toContain(character.stages.leaving)
+})
+
+it('discards a reply that arrives after a theme switch and keeps each chat separate', async () => {
+  const view = render(<Companion {...themed('anime')} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
+  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'For the mage' } })
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
+  await act(async () => vi.advanceTimersByTimeAsync(config.manualIntervalMs))
+  let release!: (response: Response) => void
+  fetcher.mockImplementationOnce(() => new Promise<Response>(resolve => { release = resolve }))
+  fireEvent.change(screen.getByLabelText('Message Rukai'), { target: { value: 'Still pending' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+  const signal = fetcher.mock.calls.at(-1)?.[1]?.signal
+  view.rerender(<Companion {...themed('heroes')} />)
+  expect(signal?.aborted).toBe(true)
+  expect(screen.getByRole('dialog', { name: "Quip's desk chat" })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Cancel response' })).toBeNull()
+  await act(async () => release(json({ text: 'STALE MAGE REPLY', model: activeModel })))
+  expect(screen.queryByText('STALE MAGE REPLY')).toBeNull()
+  expect(screen.queryByText('For the mage')).toBeNull()
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message Quip').value).toBe('')
+  view.rerender(<Companion {...themed('anime')} />)
+  expect(screen.getByText('For the mage')).toBeTruthy()
+  expect(screen.queryByText('Still pending')).toBeNull()
+  expect(screen.queryByText('STALE MAGE REPLY')).toBeNull()
+})
+
+it('loads old saved preferences that name a character, keeping the hidden and muted choices', () => {
+  const old = '{"character":"kiko","hidden":true,"minimized":true,"muted":true}'
+  expect(parsePreferences(old)).toEqual({ hidden: true, minimized: true, muted: true })
+  localStorage.setItem(preferenceKey, old)
+  render(<Companion {...initial} />)
+  expect(screen.queryByText(/Could not restore companion settings/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Show desk companion' })).toBeTruthy()
+  expect(JSON.parse(localStorage.getItem(preferenceKey)!)).toEqual({ hidden: true, minimized: true, muted: true })
 })
 
 let momentId = 0
@@ -406,7 +462,7 @@ it('sends exactly the public moment as a commentary request and labels the bubbl
   await reviewAfter(20_000)
   const next = tic('player-block')
   await act(async () => hook.rerender({ ...initial, moment: next }))
-  expect(requests()).toEqual([{ character: 'mira', kind: 'commentary', moment: next.moment }])
+  expect(requests()).toEqual([{ character: 'rukai', kind: 'commentary', moment: next.moment }])
   expect(hook.result.current.bubble).toBe('A tiny local hello.')
   expect(hook.result.current.bubbleKind).toBe('commentary')
   // The next review tick lands 40s after the spoken commentary, inside the 60s speech cooldown.
@@ -416,15 +472,15 @@ it('sends exactly the public moment as a commentary request and labels the bubbl
 
 it('shows the rooting heading for commentary and keeps the review heading', async () => {
   const view = render(<Companion {...initial} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Chat with Mira' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat with Rukai' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
   await act(async () => view.rerender(<Companion {...initial} moment={tic('win')} />))
-  expect(screen.getByText('Mira / LOCAL AI · ROOTING FOR THE COMPUTER')).toBeTruthy()
+  expect(screen.getByText('Rukai / LOCAL AI · ROOTING FOR THE COMPUTER')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Dismiss companion reaction' }))
   fetcher.mockResolvedValueOnce(json({ reaction: 'A review thought.', model: activeModel }))
   await reviewAfter(config.speechIntervalMs)
-  expect(screen.getByText('Mira / LOCAL AI REACTION')).toBeTruthy()
+  expect(screen.getByText('Rukai / LOCAL AI REACTION')).toBeTruthy()
 })
 
 it.each(['muted', 'hidden', 'suppressed', 'document-hidden', 'not-connected'] as const)('skips commentary when %s', async reason => {
@@ -450,7 +506,7 @@ it('coalesces moments while chat is busy, keeping the latest and never overwriti
   await act(async () => hook.rerender({ ...initial, moment: tic('computer-threat') }))
   expect(commentaryRequests()).toHaveLength(0)
   await act(async () => { resolve(json({ text: 'Hi there.', model: activeModel })) })
-  expect(commentaryRequests()).toEqual([{ character: 'mira', kind: 'commentary', moment: { game: 'tictactoe', event: 'win', board: 'XXXOO----' } }])
+  expect(commentaryRequests()).toEqual([{ character: 'rukai', kind: 'commentary', moment: { game: 'tictactoe', event: 'win', board: 'XXXOO----' } }])
 })
 
 it('keeps only the latest non-result moment while busy', async () => {
@@ -465,7 +521,7 @@ it('keeps only the latest non-result moment while busy', async () => {
   expect(commentaryRequests().map(request => request.kind === 'commentary' && request.moment.game === 'tictactoe' ? request.moment.event : null)).toEqual(['computer-block'])
 })
 
-it('cancels a busy review for commentary and drops a queued moment after a character switch', async () => {
+it('cancels a busy review for commentary and ignores its late reaction', async () => {
   const hook = setup()
   await connect(hook)
   act(() => hook.result.current.changePreferences({ muted: false }))
@@ -480,13 +536,13 @@ it('cancels a busy review for commentary and drops a queued moment after a chara
   expect(hook.result.current.bubble).toBe('A tiny local hello.')
 })
 
-it('ignores a late commentary response after a character switch', async () => {
+it('ignores a late commentary response after a theme switch', async () => {
   const hook = setup()
   await connect(hook)
   let resolve!: (response: Response) => void
   fetcher.mockImplementationOnce(() => new Promise<Response>(done => { resolve = done }))
   await act(async () => hook.rerender({ ...initial, moment: tic('loss') }))
-  act(() => hook.result.current.changePreferences({ character: 'kiko' }))
+  hook.rerender({ ...themed('office'), moment: undefined })
   await act(async () => { resolve(json({ text: 'STALE COMMENTARY', model: activeModel })) })
   expect(hook.result.current.bubble).toBe('')
 })
@@ -523,7 +579,7 @@ it('clears the held moment timer on a character switch', async () => {
   await connect(hook)
   await act(async () => hook.rerender({ ...initial, moment: tic('player-block') }))
   await act(async () => hook.rerender({ ...initial, moment: tic('loss') }))
-  act(() => hook.result.current.changePreferences({ character: 'kiko' }))
+  hook.rerender(themed('office'))
   await act(async () => vi.advanceTimersByTimeAsync(config.commentaryIntervalMs * 2))
   expect(commentaryRequests()).toHaveLength(1)
 })

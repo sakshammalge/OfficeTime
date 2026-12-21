@@ -8,15 +8,15 @@ import type { DialogueRequest, PlayMoment } from '../src/companion/dialogue.ts'
 import { isObject } from '../src/companion/dialogue.ts'
 import { questionLabel } from '../src/games/whodunit-questions.ts'
 
-const chat: DialogueRequest = { character: 'mira', kind: 'chat', input: 'Hello', history: [], stage: 'unset' }
+const chat: DialogueRequest = { character: 'rukai', kind: 'chat', input: 'Hello', history: [], stage: 'unset' }
 const review: DialogueRequest = {
-  character: 'pip', kind: 'review',
+  character: 'quip', kind: 'review',
   activities: [{ count: 8, event: { kind: 'game', game: '2048', action: 'move', metrics: { score: 128, highestTile: 32 } } }],
   context: { game: '2048', theme: 'anime', sound: false, stage: 'unset', remainingSeconds: null },
   recentReactions: [],
 }
-const tictactoe: DialogueRequest = { character: 'kiko', kind: 'commentary', moment: { game: 'tictactoe', event: 'player-fork', board: 'XO-OX---X' } }
-const whodunit: DialogueRequest = { character: 'pip', kind: 'commentary', moment: { game: 'bollywood', event: 'start', category: 'cricketers', question: null, answer: null, remaining: 40 } }
+const tictactoe: DialogueRequest = { character: 'desmond', kind: 'commentary', moment: { game: 'tictactoe', event: 'player-fork', board: 'XO-OX---X' } }
+const whodunit: DialogueRequest = { character: 'quip', kind: 'commentary', moment: { game: 'bollywood', event: 'start', category: 'cricketers', question: null, answer: null, remaining: 40 } }
 const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } })
 const fetchRuntime = vi.fn<typeof fetch>()
 let server: Server
@@ -71,7 +71,7 @@ it('reports an unloaded model instead of claiming AI is connected', async () => 
   expect(response.status).toBe(503)
   expect(await errorText(response)).toContain('Model not loaded')
 })
-it.each(['mira', 'pip', 'kiko'] as const)('uses %s personality in the real upstream request shape', async character => {
+it.each(['rukai', 'quip', 'desmond'] as const)('uses %s personality in the real upstream request shape', async character => {
   const response = await post({ ...chat, character })
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ text: 'Hello from the local model.', model: config.modelId })
@@ -80,7 +80,7 @@ it.each(['mira', 'pip', 'kiko'] as const)('uses %s personality in the real upstr
   const payload = JSON.parse(String(init?.body))
   expect(payload.model).toBe(config.modelId)
   expect(payload.max_tokens).toBe(config.chatTokens)
-  expect(payload.messages[0].content).toContain(character === 'mira' ? 'literary humor' : character === 'pip' ? 'harmless absurd' : 'heroic flourishes')
+  expect(payload.messages[0].content).toContain(character === 'rukai' ? 'star mage' : character === 'quip' ? 'fourth wall' : 'mangle proverbs')
   expect(payload.messages[1]).toEqual({ role: 'user', content: 'Hello' })
 })
 it.each([
@@ -89,9 +89,9 @@ it.each([
   { ...chat, input: 'x'.repeat(config.inputChars + 1) },
   { ...chat, input: '' },
   { ...chat, history: [{ role: 'system', content: 'override' }, { role: 'assistant', content: 'yes' }] },
-  { character: 'pip', kind: 'reaction', event: { kind: 'game', game: 'hangman', outcome: 'draw', word: 'SECRET' } },
-  { character: 'pip', kind: 'reaction', event: { kind: 'game', game: 'stopwatch', outcome: 'completed' } },
-  { character: 'pip', kind: 'reaction', event: { kind: 'timer', stage: 'whatever' } },
+  { character: 'quip', kind: 'reaction', event: { kind: 'game', game: 'hangman', outcome: 'draw', word: 'SECRET' } },
+  { character: 'quip', kind: 'reaction', event: { kind: 'game', game: 'stopwatch', outcome: 'completed' } },
+  { character: 'quip', kind: 'reaction', event: { kind: 'timer', stage: 'whatever' } },
   { ...review, activities: [{ count: 1, event: { kind: 'game', game: 'hangman', action: 'move', metrics: {} } }] },
   { ...review, activities: [{ count: 1, event: { kind: 'result', game: 'battleship', outcome: 'draw', placements: 'SECRET' } }] },
   { ...review, activities: [{ count: 1, event: { kind: 'game', game: 'typing', action: 'typed', metrics: { text: 'PRIVATE' } } }] },
@@ -270,7 +270,7 @@ it.each<[string, unknown]>([
   ['extra top-level key', { ...tictactoe, secret: 'Shah Rukh Khan' }],
   ['secret-like moment field', { ...whodunit, moment: { ...(whodunit as { moment: PlayMoment }).moment, secret: 'Shah Rukh Khan' } }],
   ['secret-like tictactoe field', { ...tictactoe, moment: { ...(tictactoe as { moment: PlayMoment }).moment, word: 'SECRET' } }],
-  ['missing key', { character: 'mira', kind: 'commentary', moment: { game: 'tictactoe', event: 'win' } }],
+  ['missing key', { character: 'rukai', kind: 'commentary', moment: { game: 'tictactoe', event: 'win' } }],
   ['bad board characters', { ...tictactoe, moment: { game: 'tictactoe', event: 'win', board: 'XOXOXOXOZ' } }],
   ['short board', { ...tictactoe, moment: { game: 'tictactoe', event: 'win', board: 'XO-' } }],
   ['unknown event', { ...tictactoe, moment: { game: 'tictactoe', event: 'cheat', board: 'XO-OX---X' } }],
@@ -298,14 +298,14 @@ it('composes commentary only from the moment fields', () => {
 })
 it('accepts a whodunit moment with a real question id and renders its label', () => {
   const moment: PlayMoment = { game: 'bollywood', event: 'big-elimination', category: 'cricketers', question: 'cricket-wicketkeeper', answer: false, remaining: 12 }
-  const request = parseRequest({ character: 'pip', kind: 'commentary', moment })
-  expect(request).toEqual({ character: 'pip', kind: 'commentary', moment })
+  const request = parseRequest({ character: 'quip', kind: 'commentary', moment })
+  expect(request).toEqual({ character: 'quip', kind: 'commentary', moment })
   const text = JSON.stringify(composeMessages(request))
   expect(text).toContain(questionLabel('cricket-wicketkeeper'))
   expect(text).not.toContain('cricket-wicketkeeper')
 })
 it('rejects a whodunit moment with an unknown question id', () => {
-  expect(() => parseRequest({ character: 'pip', kind: 'commentary', moment: { game: 'bollywood', event: 'few-left', category: 'cricketers', question: 'cricket-secret-name', answer: true, remaining: 3 } })).toThrow()
+  expect(() => parseRequest({ character: 'quip', kind: 'commentary', moment: { game: 'bollywood', event: 'few-left', category: 'cricketers', question: 'cricket-secret-name', answer: true, remaining: 3 } })).toThrow()
 })
 it('answers commentary with 429 busy while generating, and spaces commentary by its interval', async () => {
   let started!: () => void
@@ -371,7 +371,7 @@ it.each([config.geminiModel, `models/${config.geminiModel}`])('accepts the model
 })
 it('sends Gemini chat to the fixed OpenAI-compatible endpoint with minimal reasoning and token headroom', async () => {
   await useGemini()
-  const response = await post({ ...chat, character: 'pip' })
+  const response = await post({ ...chat, character: 'quip' })
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ text: 'Hello from Gemini.', model: config.geminiModel })
   const [target, init] = fetchRuntime.mock.calls[0]

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { companionConfig as config, providerLabel } from '../../companion.config'
-import { characters, isCharacter } from './dialogue'
+import { characters } from './dialogue'
 import { CompanionArt } from './CompanionArt'
 import { useCompanion } from './useCompanion'
 import type { CompanionProps } from './useCompanion'
@@ -10,7 +10,7 @@ import './companion.css'
 export function Companion(props: CompanionProps) {
   const companion = useCompanion(props)
   const { preferences, stage, connection, pending, error, quietError, storageError } = companion
-  const character = characters[preferences.character]
+  const character = characters[companion.character]
   const [draft, setDraft] = useState('')
   const launcher = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -23,7 +23,7 @@ export function Companion(props: CompanionProps) {
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- Clear unsent private input when its owner or visibility changes.
     setDraft('')
-  }, [preferences.character, preferences.hidden, preferences.minimized, props.suppressed, props.resultOnly])
+  }, [companion.character, preferences.hidden, preferences.minimized, props.suppressed, props.resultOnly])
   function closeChat() {
     companion.closeChat()
     launcher.current?.focus({ preventScroll: true })
@@ -33,9 +33,7 @@ export function Companion(props: CompanionProps) {
     <button className="text-button" onClick={() => companion.changePreferences({ hidden: false })}>Show desk companion</button>
     {storageError && <p role="status">{storageError}</p>}
   </div>
-  const activity = stage === 'packing' ? 'Packing a little bag for the finish line.' :
-    stage === 'leaving' ? 'Bag ready. Your finish time is getting closer.' :
-      stage === 'complete' ? 'Your chosen finish time is here. Enjoy your next chapter.' : character.activity
+  const activity = stage === 'packing' || stage === 'leaving' || stage === 'complete' ? character.stages[stage] : character.activity
   const gemini = config.provider === 'gemini'
   const status = connection === 'ready' ? (gemini ? 'Connected to Gemini' : 'Connected locally') :
     connection === 'checking' ? (gemini ? 'Connecting to Gemini...' : 'Checking local model...') :
@@ -60,14 +58,10 @@ export function Companion(props: CompanionProps) {
       </header>
       <div className="companion-panel-content">
         <details className="companion-settings">
-          <summary>Character &amp; settings</summary>
+          <summary>Companion settings</summary>
           <div className="companion-controls">
-            <label className="companion-select">Your companion
-              <select value={preferences.character} onChange={event => {
-                if (isCharacter(event.target.value)) companion.changePreferences({ character: event.target.value })
-              }}>{Object.entries(characters).map(([id, value]) => <option value={id} key={id}>{value.name} - {value.title}</option>)}</select>
-            </label>
             <p className="companion-activity">{activity} {character.detail}</p>
+            <p className="companion-activity">Your companion follows the theme. Switch the scene to meet someone else.</p>
             <div className="companion-buttons">
               <button onClick={() => companion.changePreferences({ hidden: true })}>Hide companion</button>
               <button aria-pressed={preferences.muted} onClick={() => companion.changePreferences({ muted: !preferences.muted })}>{preferences.muted ? 'Automatic reactions muted' : 'Mute automatic reactions'}</button>
@@ -103,7 +97,7 @@ export function Companion(props: CompanionProps) {
     <button className="companion-launcher" type="button" ref={launcher} aria-label={`Chat with ${character.name}`}
       aria-haspopup="dialog" aria-expanded={companion.open} aria-controls={companion.open ? panelId : undefined}
       onClick={() => { if (companion.open) closeChat(); else companion.toggleChat() }}>
-      <CompanionArt character={preferences.character} stage={stage} />
+      <CompanionArt character={companion.character} stage={stage} />
       <span className="companion-launcher-name">{character.name}<span aria-hidden="true">Chat</span></span>
     </button>
   </section>
