@@ -1,1 +1,247 @@
-# OfficeTime
+# Office Sidequests
+
+A small escape for office downtime: a finish-time countdown, eleven minigames (Whodunit, Hangman, and Battleship also play against the computer, and Poker is played online with friends), three original visual themes, an AI-written daily thought (with a bundled fallback), and three optional AI-powered desk companions (Google Gemini by default, or a local model if you prefer).
+
+## Run locally
+
+Use Node.js 24 or newer (below 27) and npm.
+
+```powershell
+Set-Location 'C:\Users\v-sakmalge\Downloads\Additional\EntertainingTime'
+npm install
+npm run dev
+```
+
+Open the localhost URL printed by Vite. The dev server also hosts the companion API and online poker, on this computer only.
+
+```powershell
+npm test
+npm run lint
+npm run build
+npm run preview
+```
+
+### Production form
+
+`npm run build` writes the site to `dist`. `npm start` then runs one Node server (`server/index.ts`) that serves `dist`, the companion API, `/healthz` and poker tables together. It runs TypeScript directly, so there is no second build step, and it reads `.env` and `.env.local` if they exist.
+
+```powershell
+npm run build
+npm start
+```
+
+It listens on port 10000 and on loopback (`127.0.0.1`) only, unless you change that below. The Gemini key is read once at start and never reaches the browser bundle.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | none | Google AI Studio key for the companion and daily thought. Without it they report that the key is missing. |
+| `PORT` | `10000` | Port to listen on. |
+| `HOST` | `127.0.0.1` (`0.0.0.0` on Render) | Network address to listen on. |
+| `PUBLIC_HOST` | none | Comma-separated host names (with `:port` if needed) this site may be reached by. Setting it switches on public mode, see below. |
+| `GEMINI_DAILY_LIMIT` | `400` | Public mode: Gemini requests per UTC day for everyone together. |
+| `GEMINI_VISITOR_DAILY_LIMIT` | `40` | Public mode: Gemini requests per UTC day per visitor. |
+| `TRUSTED_PROXY_HOPS` | `1` | Public mode: how many proxies sit in front of the server, used to read the visitor's address from `X-Forwarded-For` (1 to 10). |
+
+Public mode (when `PUBLIC_HOST` is set, or on Render) only accepts requests whose `Host` is one of the allowed names, applies the daily caps and per-visitor limits, and refuses the local AI provider. Without it, the server is in loopback mode: only this computer can use it and there are no daily caps.
+
+### Try it on phones over the same Wi-Fi
+
+Poker needs several devices, so you can test it from your phones before deploying. Find this computer's LAN address (for example `192.168.1.20`) with `ipconfig`, then in PowerShell:
+
+```powershell
+npm run build
+$env:HOST = '0.0.0.0'
+$env:PUBLIC_HOST = '192.168.1.20:10000'
+npm start
+```
+
+On each phone open `http://192.168.1.20:10000` (use the same address on this computer too; `localhost` is refused in public mode). Plain `http` is accepted only for private LAN addresses such as `192.168.x.x`, `10.x.x.x` and `172.16-31.x.x`. A different port needs the same change in `PUBLIC_HOST`. `npm run dev` is for this computer only; use `npm start` for phones.
+
+When you are done, stop the server with Ctrl+C and clear the variables, or the next `npm start` in that window stays exposed:
+
+```powershell
+Remove-Item Env:HOST, Env:PUBLIC_HOST
+```
+
+Things to know first:
+
+- Windows Firewall may ask whether Node.js may accept connections. Allow it on private networks only.
+- This opens the site to **everyone on that network**, including use of your Gemini key (up to the daily caps above), for as long as it runs.
+- Office networks often block device-to-device traffic or forbid this, so a home Wi-Fi is better.
+
+The countdown, games, and companion artwork work as a static website with no keys, accounts, or network access, but poker and companion dialogue need this server. A separately hosted static build reports dialogue as unavailable and cannot play poker; the key is never placed in the browser bundle and the two providers never fall back to each other. This project uses React, TypeScript, Vite, plain CSS, Vitest, React Testing Library, and the `ws` package for poker connections.
+
+## Desk companions and AI
+
+Your companion floats in the **bottom-right corner**. Click the character to open a compact chat overlay above it; expand **Character & settings** to switch characters, mute automatic reactions, or hide the companion. Choose **Mira**, a gently funny bookworm; **Pip**, a playful doodler; or **Kiko**, a tiny enthusiastic hero. Each has original SVG artwork and different personality instructions, not just different colors. Hover or keyboard-focus the character for a personality-specific movement: Mira peeks over her book, Pip wiggles and doodles, and Kiko makes a heroic hop with a fluttering cape. Reading, looking around, napping, doodling, and stretching are controlled by CSS, never the model. Reduced-motion mode uses static poses. **Close** or **Escape** closes chat and cancels a pending manual reply, but automatic reactions remain enabled; **Hide companion** leaves a small restore button.
+
+The companion packs a bag with 15 minutes remaining and gets ready to leave with 5 minutes remaining. Completion only appears with a valid user-set finish time. These phases do not measure verified attendance or infer how long you have worked.
+
+With Gemini the companion **connects automatically when the page loads** (and again when it becomes available after being hidden or after private pass & play); the status check only asks Google whether the model exists and sends none of your data. If it fails (for example a missing key or no internet) the reason appears inside the chat panel, not over the page, and **Retry connection** tries again; it never retries in a loop. With the local provider, open the overlay and select **Connect locally**. Opening chat, hovering, and connecting do not send a chat or generate a greeting. Characters work visually even when AI is offline. Errors and model-unavailable states are shown explicitly; scripted activity labels and movements are not presented as AI dialogue.
+
+### Gemini setup (default)
+
+The companion uses Google's Gemini API through its OpenAI-compatible endpoint, model `gemini-3.5-flash-lite` with minimal reasoning. It needs an internet connection and an API key:
+
+1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Copy `.env.example` to `.env` or `.env.local` and set `GEMINI_API_KEY=` to your key. Both files are git-ignored and both are read; never commit a key.
+3. Restart `npm run dev` (or `npm start`). The key is read once at server start. On a deployed site you enter it in the host's dashboard instead, see below.
+4. Open the site. The companion connects by itself (see below); its panel shows **Connected to Gemini**.
+
+The key is read by the server only (it is not a `VITE_` variable and is never bundled, logged, or returned to the browser). The server always calls the fixed Google endpoint; the browser cannot choose a URL, model, or key. Without a key, the panel reports that `GEMINI_API_KEY` is missing (add it to `.env` or `.env.local` and restart, or to the host's environment settings) and nothing is sent. Typical errors are explained in the panel: a rejected or unpermitted key, an unavailable model, a reached quota or rate limit (check your limits at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit)), or a temporary Google outage. The bridge never silently switches to the local model.
+
+**What is sent to Google once the companion has connected automatically:** your chat messages (only when you send one) (and up to six previous exchanges for that character), the bounded public activity summaries (at most once a minute) described below (navigation/settings, solo-game moves and numeric progress, public results), and the countdown context (theme, current game, sound on/off, timer stage, and seconds remaining). Tic-Tac-Tactics and Whodunit-vs-computer commentary also sends the board string, or the category, question, yes/no answer and remaining count. **What is never sent:** private pass & play data (Whodunit selections, Hangman words, Battleship placements and shots), the computer's secret or candidate names, raw typing or typed text in games, storage contents, files, or your API key. Do not enter work or private information in chat.
+
+**Google's data use:** on the free tier, Google may use submitted content to improve its products; on paid usage it does not. See Google's Gemini API terms for the current policy. The chat panel always shows a short notice of this. **Mute automatic reactions** or **Hide companion** stops automatic activity from being sent; the companion is also fully absent during Inner Clock, private pass & play and online poker. To avoid any Google traffic from the companion, set `provider: 'local'`.
+
+### Local AI (optional)
+
+To use a local model instead, set `provider: 'local'` in **`companion.config.ts`**. No key or network is needed, and nothing leaves your machine. This is for running on your own computer: a public site (`PUBLIC_HOST` set, or Render) refuses the local provider. The Toolkit instructions below apply only to this provider.
+
+#### Installed Toolkit runtime
+
+The inference address, exact model IDs, provider, and all dialogue/rate limits live in **`companion.config.ts`**. The verified installed non-reasoning model is `phi-4-mini-instruct-openvino-gpu:2`, not the `phi-4-mini` alias. Its existing cache uses the OpenVINO GPU execution provider. The reasoning model is not used as a fallback.
+
+This machine's runtime is the **VS Code AI/Foundry Toolkit inference agent**, not a `foundry` executable on PATH. The already-installed model successfully answered a real local request. No models or tooling were downloaded to enable this feature.
+
+If the agent is not running, open a separate PowerShell terminal and start the installed agent:
+
+```powershell
+$toolkit = Get-ChildItem "$env:USERPROFILE\.vscode\extensions" -Directory |
+  Where-Object Name -Like 'ms-windows-ai-studio.windows-ai-studio-*' |
+  Sort-Object Name -Descending | Select-Object -First 1
+if (-not $toolkit) { throw 'AI Toolkit is not installed in the stable VS Code extension directory.' }
+& (Join-Path $toolkit.FullName 'ai-mlstudio\bin\Inference.Service.Agent.exe') --urls 'http://127.0.0.1:5272'
+```
+
+For an Insiders-only installation, use `.vscode-insiders\extensions` instead. Keep that terminal open. Do not start a second agent if port 5272 is already owned by a running Toolkit instance; reuse it. Do not expose this service on a network interface.
+
+In another terminal, explicitly load the existing cached model without downloading anything or unloading other models:
+
+```powershell
+$model = [uri]::EscapeDataString('phi-4-mini-instruct-openvino-gpu:2')
+$cache = Join-Path $env:USERPROFILE '.aitk\cache\models\Microsoft\phi-4-mini-instruct-openvino-gpu-2\v2'
+if (-not (Test-Path -LiteralPath $cache)) { throw 'The expected installed model cache is missing. Do not download a replacement automatically.' }
+$path = [uri]::EscapeDataString($cache)
+Invoke-RestMethod "http://127.0.0.1:5272/openai/load/${model}?unload=false&ep=OpenVINOExecutionProvider&path=$path"
+Invoke-RestMethod 'http://127.0.0.1:5272/openai/loadedmodels'
+```
+
+Toolkit may return an empty `/v1/models` list even after successful loading. The bridge checks `/openai/loadedmodels` as well; the exact configured ID must be listed. If the runtime unloads an idle model, rerun the load command and select **Retry connection**. A missing/incompatible OpenVINO GPU/provider must be resolved locally in Toolkit; no cloud/model substitution happens automatically.
+
+Then run `npm run dev` (or `npm run build` followed by `npm run preview`), open the printed `127.0.0.1` address, and select **Connect locally** (Gemini connects automatically). Both Vite modes, and `npm start` by default, bind to loopback. The bridge only exposes fixed status/chat routes, rejects cross-origin requests and unknown payload fields, and cannot forward to a browser-supplied URL/model or execute model output.
+
+#### Chat, reactions, and privacy
+
+- Each character has separate in-memory chat history. **Clear chat** clears the selected character, including a pending turn. Refreshing clears all chats. Selection, hidden/minimized state, and automatic-reaction preference are stored separately under `office-sidequests:companion:v1`; existing countdown/record storage is unchanged.
+- Meaningful public actions are logged in a **session-only, 200-entry memory buffer**, never persisted or written to bridge logs. This covers navigation/settings, countdown changes, companion controls, solo-game moves and numeric progress, and completed public results. Repeated actions are aggregated into at most 24 activity summaries per review; activity older than two minutes is excluded. No mouse tracking, DOM scraping, raw keystrokes, typed text, chat content, hidden cards, private words/selections/boards, storage dumps, or files enter this feed.
+- Inputs are limited to 1,000 characters, history to six previous exchanges and 6,000 characters, chat output to 120 generated tokens/600 displayed characters, automatic decisions to 120 tokens per attempt with at most 240 characters of speech, and play-along commentary to 60 tokens/160 characters at least 2.5 seconds apart. Gemini requests add 512 tokens of headroom to these output limits (`thinkingHeadroomTokens`) because its thought tokens can count against them; displayed text keeps the same character limits. Requests have a 60-second timeout, byte limits, one inference at a time, and a three-second manual-message interval. A malformed automatic decision gets **one format-correction attempt**, sharing the original timeout and cancellation signal; only a bounded fragment of that decision, never chat history, is included. The bridge logs the validation reason without model text or activity contents. If correction fails, an explicit error remains visible, manual chat stays connected, and new public activity can prompt another review. Transport/model failures still require **Retry connection**. Failed turns and malformed decisions are never fabricated or treated as successful silence.
+- After connecting, new public activity and changing countdown context can be reviewed **at most every 60 seconds** (`reviewIntervalMs`, kept low for cloud quota and to send less data). The model decides whether a reaction is worthwhile and may explicitly choose silence; there are no fixed spoken milestone triggers. Routine actions usually need no comment. Reviews include only minimal current theme/game/sound/countdown context and up to three prior automatic reactions for the selected character, never chat history. There is a **60-second minimum gap between spoken reactions and no hourly cap**. No inference runs when there is nothing new, during another request, or during that speech cooldown. Suppressed/background activity is discarded rather than replayed.
+- Reactions appear in a separate, non-modal **speech bubble above the character**, without opening chat or moving keyboard focus. Reading time scales with text length, bounded to **5–15 seconds**; hovering/focusing the bubble pauses dismissal, and **Dismiss** closes it immediately. Chat remains usable while a review is running and takes priority over inference.
+- **Hide** and **Mute automatic reactions** stop automatic reviews without affecting the countdown; closing chat does not. Backgrounding cancels pending work. Switching characters, clearing chat, hiding, private-game entry, and unmounting invalidate late responses. Closing chat invalidates a pending manual response but allows an in-progress automatic decision to finish.
+- The entire companion, restore control, and automatic activity are absent throughout **Inner Clock**. Attendance completion sound/notices are also suppressed there; the saved countdown still completes normally, with no deferred cue on return.
+- **Play-along commentary:** in Tic-Tac-Tactics and Whodunit vs computer, after connecting, the companion playfully roots for the computer and comments only at key moments. Tic-Tac-Tactics: game start, blocks, threats, forks, and the result. Whodunit: start, big eliminations, few candidates left, and the result. It appears in the speech bubble labelled **GEMINI · ROOTING FOR THE COMPUTER** (**LOCAL AI · ...** with the local provider). Only the public fields needed are sent: the board string for Tic-Tac-Tactics; the category, question ID, yes/no answer, and remaining count for Whodunit. The computer's secret and candidate names are never sent. Commentary is bounded to 160 characters and 60 generated tokens, at least 2.5 seconds apart, with a one-slot queue where results win; if the model is busy, a moment is skipped silently. Muting or hiding the companion stops it. It counts as speech, so automatic reviews rest for 60 seconds afterwards.
+- During **pass & play** setup, handoffs, and gameplay (and the opponent choice screen), companion text/chat are hidden and pending requests are cancelled. Whodunit selections, Hangman words, Battleship placements/shots, and other private match data never enter companion context. At match end, only a public outcome can produce a stateless reaction; earlier chat stays closed until returning to the arcade. Vs-computer modes are public: the companion stays visible and chat is available.
+- This is a shared-device website, not separate private player accounts. Returning to the arcade can expose earlier deliberately entered chat; clear it before passing the device if needed. Avoid sharing private information.
+
+There are no needs, neglect penalties, streaks, guilt messages, or incentives to remain at the office. The companion is optional company, not another responsibility.
+
+## Poker
+
+Poker is No-Limit Texas Hold'em for 2 to 8 players, each on their own device. It uses **play chips only, with no value**: there is no real money, no prizes, and nothing to buy or cash out.
+
+**How to play**
+
+1. Open **Poker** in the arcade and enter a nickname (1 to 16 characters).
+2. Choose **Create table**, then share the 6-character code or the link (`/?table=CODE`) with friends. They open the link, or choose **Join with code** and type it.
+3. The host presses **Start** once two players with chips are seated. Everyone starts with 2,000 chips and blinds are 10/20. The next hand begins about 6 seconds after each one ends.
+4. On your turn choose fold, check, call or raise. Raises have a slider plus half-pot, pot and all-in buttons. The result explains the winning hands in words.
+5. The host can add or remove **bots** (clearly labelled "Bot") and remove players. If the host leaves, another player becomes host. Players can join or leave between hands, and a player who runs out of chips can take fresh play chips.
+
+**Timer and reconnecting.** You have 30 seconds per turn. When time runs out you check if you can, otherwise you fold; after two timeouts in a row you are sat out until you return. Refreshing the page or losing your connection briefly keeps your seat (a random token in `sessionStorage` restores it). A seat is released after 5 minutes away. Empty or bot-only tables close after 5 minutes.
+
+**Privacy.** The server deals and decides everything; clients only send the action they want. Other players' hidden cards, and the deck, stay on the server until showdown, and bots see only what a person at their seat would see. Your nickname and moves go to this site's server and nowhere else. Tables live in the server's memory only: nothing is saved to disk, and a table disappears when the server restarts. The companion is hidden during poker and nothing about poker is sent to Gemini. There is no chat, no account and no saved history.
+
+Tables are limited to 50 on the server, with limits per network on creating tables and on wrong codes. Joining a table needs its code.
+
+## Deploy to Render
+
+`render.yaml` describes one free Render web service for this site. These are steps for you to do yourself; nothing here runs automatically, and **this setup has not been tested on Render yet**.
+
+1. Check that `.env` and `.env.local` are not in git: `git ls-files .env .env.local` should print nothing, and `git check-ignore .env` should print `.env`.
+2. Create an empty repository on your Git host and push this project to it.
+3. In the Render dashboard choose **New > Blueprint**, connect that repository, and review the plan.
+4. When asked, enter `GEMINI_API_KEY` in the dashboard. It is deliberately not in `render.yaml`. Use a key from a project with no billing enabled (see Limits).
+5. After the deploy, open `https://<your-service>.onrender.com/healthz`: it should show `ok`. Then open the site and check the companion connects.
+6. Test poker with two devices: create a table on one, join from the other by link, add a bot, play a hand, refresh one device and confirm it keeps its seat.
+7. Check visitor addresses are read correctly behind Render's proxy. The server finds each visitor's address from the `X-Forwarded-For` header, taking the entry added by the nearest proxy; `TRUSTED_PROXY_HOPS` (default `1`) is how many proxies sit in front of it. If it is wrong, every visitor appears to share one address and so **share one visitor limit**: a few people using the companion can use up the daily allowance for everyone, and poker per-network limits are shared too. To test, open the site from two different networks (for example your phone on mobile data) and check both can still chat. If they cannot, try `TRUSTED_PROXY_HOPS` of `2` in the Render dashboard.
+
+Deploys are manual (`autoDeployTrigger: "off"`) because a restart ends every live poker table. Deploy from the dashboard when nobody is playing. `region` is set to `singapore` in `render.yaml`; change it if you prefer another.
+
+### Limits
+
+- **Render's free plan** spins the service down after 15 minutes without traffic, and waking takes about a minute. Open poker connections count as traffic. Render may also restart a free service at any time, and every restart or deploy **ends all poker tables**, because they are in memory. The service must stay at **one instance**; do not scale it.
+- **Daily caps are in memory** and reset when the server restarts, so they are not a guarantee. The dependable protection is a Gemini key from a project **with no billing enabled**, so Google stops at its free quota. Automatic reactions may use at most half of each cap, so chat still works; when a cap is reached the companion says it is resting until tomorrow.
+- **Google's data use:** on Gemini's free tier, Google may use submitted messages to improve its products. The companion panel says so, and visitors should not type private information.
+- The deployed site publicly serves the bundled character and celebrity photos in `public`. Check you are comfortable with their usage terms (see Star photographs) before deploying.
+- The site is open to anyone with the link. Strangers can create tables, but joining yours needs your code.
+
+## Countdown behavior
+
+Enter the local clock time when your full day is reached, then explicitly start the countdown. A time that has already passed resolves to tomorrow; the resolved date/time is shown. Editing the input alone does not change a running timer.
+
+The absolute deadline is saved. Refreshing, reopening, or returning after device sleep does not start a new day or extend it. Remaining time is calculated from the device clock, stops at zero, and stays complete until a new countdown is set. Session progress measures time since you set the countdown, **not verified attendance**. The browser tab title shows the remaining hours:minutes (rounded up), a finish message when complete, and the plain title during Inner Clock.
+
+Completion displays a gentle celebration without ending your game. Sound is off by default and requires opt-in on the current page; browser audio permissions may block playback after reopening. The tab must be open for sound to run. This is not a background alarm or attendance-system integration.
+
+## Arcade
+
+- **Memory Match:** reveal pairs in a 4-by-4 grid. Best result is fewest moves, then fastest time.
+- **Pixel Snake:** focus the board and use arrow keys/WASD, or the on-screen arrows. Pause/resume is available; leaving the page pauses the game.
+- **2048:** focus the board and use arrow keys or on-screen controls. Matching tiles merge once per move; reaching 2048 lets you keep playing.
+- **Lightning Reflex:** start an attempt, wait for the signal, then react. Early clicks and backgrounded attempts are invalid.
+- **Typing Sprint:** the first typed character starts a 30-second round. Results show correct-character WPM and accuracy; pasted input cannot earn a record.
+- **Tic-Tac-Tactics:** play X against an optimal computer opponent. Draws are a good result! Wins, draws, and losses are saved.
+- **Inner Clock:** get a random whole-second target from 1 to 20. Press Start, count in your mind with the stopwatch hidden, then Stop. The page's finish-time countdown and its settings are also hidden only in this game to avoid timing hints; the countdown continues in the background. See your elapsed time and how early or late you were; the smallest absolute error is your personal best. Choose a new random target for another round. Switching tabs invalidates the round without saving a score.
+
+- **Poker (online, 2-8 players):** everyone plays from their own device at one shared table. See [Poker](#poker).
+
+Whodunit, Hangman, and Battleship each start by asking who you are playing: **Play with a friend · pass & play** (the rules below) or **Play vs computer**.
+
+- **Whodunit (pass & play):** choose **Bollywood**, **Cricketers**, **Superheroes from movies**, **Sitcom Characters**, or **Harry Potter** before starting. Each category contains 40 distinct candidates; both players share the selected category and shuffled order. Two players pass one device, secretly selecting a candidate behind handoff screens; both may choose the same candidate. Players take turns asking one yes/no question aloud and manually eliminating/restoring cards. A correct final guess wins; a wrong final guess immediately ends the round and awards the other player the win. Both secrets are revealed when the round ends. Final guesses require confirmation and warn that a wrong guess loses; cancelling does not end the turn. Ask about films, shows, or public career facts you both know; the app does not judge spoken answers. Handoff screens are not tamper-proof privacy. Selections and boards are never saved. Restart returns to category selection, clears both boards and secrets, and shuffles a fresh round. No online multiplayer.
+- **Whodunit vs computer:** pick a category; the computer secretly picks a candidate. Ask from a menu of yes/no questions, each usable once; the answers come from a curated trait table in `src/games/whodunit-traits.json`, and matching/non-matching cards are eliminated automatically. Make a final guess when ready: correct wins, wrong loses. Your record is the fewest questions on a win. The traits are curated public facts and may contain mistakes.
+
+- **Hangman (2 players):** choose 1-10 rounds (default 3). Each round contains two words: Player 1 sets a secret for Player 2, then roles reverse. Enter a custom word/phrase with 2-50 English letters; spaces and hyphens are allowed and revealed automatically. Input is hidden by default, with a Show secret proofreading toggle. No dictionary check is performed. The guesser uses the on-screen A-Z keyboard or types letters while the guessing area is focused. Repeated guesses cost nothing; six wrong distinct letters end the turn. Solving earns one point, failure earns nobody a point. Every selected round is played; highest score wins and ties are allowed.
+- **Hangman vs computer:** choose 1-10 rounds and a theme; the computer picks words from a bundled list, and you guess each with the same keyboard and six-wrong-letter limit. The result reads "You solved X of N", and your best is kept.
+- **Battleship (2 players):** privately place a fixed fleet on each 10-by-10 board: Carrier (5), Battleship (4), Cruiser (3), Submarine (3), Destroyer (2). **Random layout** places the whole fleet for you. Otherwise choose a ship and orientation, then its starting square; ships may touch but cannot overlap or leave the board. Choose a placed ship to reposition/remove it, or clear the layout. Arrow keys move between squares, Enter selects/places, and Rotate changes orientation. Locking requires a complete fleet. During gameplay, **Player 1's fleet stays on the left and Player 2's on the right** (top/bottom on narrow screens). Both ship layouts remain hidden: boards show only hits (X), misses (-), and fully sunk ships (S), with sunk counts beneath them. Only the opponent's board is targetable. Player 1 fires first: select an untried target, then press Fire missile. Hits do not grant extra shots. Read the result, then explicitly end the turn and pass the device. Only fully sunk ships are identified; first to sink all five wins. Final results reveal both boards.
+- **Battleship vs computer:** place your fleet (including **Random layout**); your fleet is visible on the left and the computer's hidden fleet on the right. Fire at an untried square; the computer then fires back, hunting until it hits and then targeting neighbouring squares. Wins and losses are saved.
+
+The pass & play modes use private handoff screens: the other player should look away until their turn. This is friendly same-device privacy, not protection against inspecting browser memory. Hangman secrets/scores and Battleship layouts/shots are never saved in pass & play. These games have no timers or online play (Poker is the separate online game); the computer opponent is local deterministic game logic, not the AI model. Restart clears the entire match and returns to the opponent choice. The finish-time countdown remains independent.
+
+Only the focused game board captures movement keys. Each game has restart and back-to-arcade controls, with confirmation before discarding an active run. Unfinished runs intentionally reset on refresh.
+
+### Star photographs
+
+The board uses compact portraits in a viewport-sized layout: eight columns on desktop and five on narrow screens for 40 candidates. Extremely short windows or enlarged accessibility text can still require scrolling rather than clipping controls. The list is shuffled once when a new category round starts, then stays in the same order for both players. Eliminations, guesses, and turns do not reshuffle it.
+
+Portraits in `public/stars` come from Wikimedia Commons and are bundled locally; viewing the game makes no external image requests. The category rosters are in `src/games/whodunit-rosters.json`; reusable portrait metadata is in `src/games/whodunit-photos.json`. In-game **Photo credits and licenses** lists the selected category's sources and terms. Commons portraits are resized/cropped for display; their CC BY / CC BY-SA licenses continue to apply. No endorsement is implied. If no verified reusable portrait is available, or an image fails to load, its card explicitly reports this and shows initials.
+
+All 40 sitcom cards use **in-character photographs** from TVmaze's character records, not its actor-profile images. Images are cached locally in `public/characters` as explicitly permitted by the [TVmaze image API terms](https://www.tvmaze.com/api#images). Metadata in `src/games/whodunit-character-photos.json` identifies the character, source and terms; API data is [CC BY-SA 4.0](https://www.tvmaze.com/api#licensing), while underlying image rights remain with their respective owners. In-game credits link to TVmaze and the character pages. These images are not represented as Commons-licensed portraits.
+
+Superhero and Harry Potter cards currently retain **performer portraits, not movie stills**, pending a suitable authorized movie-image source. Hovering a fictional-character card shows its image type, performer and film/show; selecting it for a secret or final guess displays the same detail. The named character is the guess target, not the actor. These categories include roles from Marvel/DC movies, the Harry Potter films, and Friends, The Office, The Big Bang Theory, How I Met Your Mother, Brooklyn Nine-Nine, Parks and Recreation, and Modern Family.
+
+Loki (Tom Hiddleston) and Groot (voiced by Vin Diesel) replace Doctor Fate and Hawkman. Their actor portraits are temporary placeholders until character images are provided.
+
+To fetch the category portraits and regenerate metadata, run `node scripts\fetch-whodunit-photos.mjs`. This optional maintenance step needs internet access to Wikipedia/Wikimedia; it rejects unverified licenses and reports missing portraits and download failures. The previous 24 Bollywood sources remain in `src/games/bollywood-photos.json`, used as a verified cache by the importer. Normal gameplay needs no API or external image connection.
+
+To refresh sitcom character photos, run `node scripts\fetch-character-photos.mjs`. It looks up each show's IMDb ID through TVmaze, matches both the performer and character, downloads the character image, and fails explicitly if a role or photo cannot be verified. No API key is required.
+
+## Themes, privacy, and accessibility
+
+Anime-adventure, comic-book hero, and cozy sitcom-office themes use original CSS/SVG visuals rather than franchise assets. Typing passages are bundled original text. The **thought of the day** is written once per local calendar day by the configured model (Gemini by default) and cached in this browser under `office-sidequests:thought:v1`, so refreshes are instant and stable; the card says **Written by Gemini** (or **Written by Local AI**). If it is still loading or the model is unavailable, the card shows a bundled original thought labelled **From the built-in collection** (stable per day), with no error, and tries again only on the next page load or after 30 minutes. The thought is independent of the companion's Mute/Hide settings and is not requested while Inner Clock is open. Only a date-based prompt is sent (the date and a topic chosen from a server-side list); no chat, activity, countdown, theme, or storage data is included. The server caches it per date in memory and shares one request between simultaneous visitors; it rejects thoughts over 160 characters rather than cutting them.
+
+The countdown, theme, sound preference, and game records are saved under `office-sidequests:v1` in this browser's localStorage. There are no accounts, analytics, remote fonts, content feeds, or cloud saves. The network features are the optional companion and online poker. With the default Gemini provider, companion chat and public activity and the daily-thought prompt go to Google as described above; with the local provider nothing leaves your machine. Poker sends your nickname and moves to this site's own server, and never to Google (see Poker). Everything else stays in your browser. Clearing site data removes these settings. Different ports/origins have separate storage.
+
+Invalid or unavailable storage produces a visible message; the current session can still be used but changes may not survive refresh. A changed system clock affects real-world timing.
+
+The interface supports keyboard focus, touch controls, reduced motion, and meaningful status announcements without reading out every countdown second. Completion does not claim that your employer has marked attendance.

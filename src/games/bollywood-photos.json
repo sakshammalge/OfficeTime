@@ -1,0 +1,218 @@
+[
+  {
+    "name": "Amitabh Bachchan",
+    "src": "stars/amitabh-bachchan.jpg",
+    "author": "File:Amitabh Bacchan and Shrinivas Kulkarni.jpg: Shrinivaskulkarni1388 derivative work: Junior Jumper",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Indian_actor_Amitabh_Bachchan.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Indian_actor_Amitabh_Bachchan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Shah Rukh Khan",
+    "src": "stars/shah-rukh-khan.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shah_Rukh_Khan_graces_the_launch_of_the_new_Santro.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Shah_Rukh_Khan_graces_the_launch_of_the_new_Santro.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Salman Khan",
+    "src": "stars/salman-khan.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Salman_Khan_in_2023_(1)_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/95/Salman_Khan_in_2023_%281%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Aamir Khan",
+    "src": "stars/aamir-khan.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Aamir_Khan_at_the_success_bash_of_Secret_Superstar.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/65/Aamir_Khan_at_the_success_bash_of_Secret_Superstar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Akshay Kumar",
+    "src": "stars/akshay-kumar.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Akshay_Kumar_at_the_21st_Screen_Awards.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Akshay_Kumar_at_the_21st_Screen_Awards.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Hrithik Roshan",
+    "src": "stars/hrithik-roshan.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hrithik_Roshan_in_2024_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/92/Hrithik_Roshan_in_2024_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Ajay Devgn",
+    "src": "stars/ajay-devgn.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ajay_Devgn_at_the_trailer_launch_of_Raid_2.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Ajay_Devgn_at_the_trailer_launch_of_Raid_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Saif Ali Khan",
+    "src": "stars/saif-ali-khan.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Saif_Ali_Khan_At_The_5th_Anniversary_Celebration_Of_Chevrolet_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Saif_Ali_Khan_At_The_5th_Anniversary_Celebration_Of_Chevrolet_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Ranbir Kapoor",
+    "src": "stars/ranbir-kapoor.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ranbir_Kapoor_at_Ramayana_special_event_in_Sep_26_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Ranbir_Kapoor_at_Ramayana_special_event_in_Sep_26_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Ranveer Singh",
+    "src": "stars/ranveer-singh.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ranveer_Singh_in_2023_(1)_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/3/32/Ranveer_Singh_in_2023_%281%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Shahid Kapoor",
+    "src": "stars/shahid-kapoor.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shahid_Kapoor_at_Bloody_Daddy_launch_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/25/Shahid_Kapoor_at_Bloody_Daddy_launch_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Vicky Kaushal",
+    "src": "stars/vicky-kaushal.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Vicky_Kaushal_snapped_promoting_Zara_Hatke_Zara_Bach_Ke_on_the_sets_of_The_Kapil_Sharma_Show_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/14/Vicky_Kaushal_snapped_promoting_Zara_Hatke_Zara_Bach_Ke_on_the_sets_of_The_Kapil_Sharma_Show_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Rekha",
+    "src": "stars/rekha.jpg",
+    "author": "https://www.bollywoodhungama.com/",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rekha_2023.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Rekha_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Madhuri Dixit",
+    "src": "stars/madhuri-dixit.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Madhuri_Dixit_in_November_2022.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Madhuri_Dixit_in_November_2022.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Kajol",
+    "src": "stars/kajol.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kajol_in_October_2021.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/94/Kajol_in_October_2021.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Rani Mukerji",
+    "src": "stars/rani-mukerji.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rani_Mukerji_snapped_at_Hema_Malini%E2%80%99s_75th_birthday_celebration_(cropped)(2).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/76/Rani_Mukerji_snapped_at_Hema_Malini%E2%80%99s_75th_birthday_celebration_%28cropped%29%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Kareena Kapoor Khan",
+    "src": "stars/kareena-kapoor-khan.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kareena_Kapoor_Khan_in_2023_(1)_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/29/Kareena_Kapoor_Khan_in_2023_%281%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Priyanka Chopra Jonas",
+    "src": "stars/priyanka-chopra-jonas.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Priyanka_Chopra_at_Bulgary_launch,_2024_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/45/Priyanka_Chopra_at_Bulgary_launch%2C_2024_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Vidya Balan",
+    "src": "stars/vidya-balan.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Vidya_Balan_at_BB3_interviews,_2024_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Vidya_Balan_at_BB3_interviews%2C_2024_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Deepika Padukone",
+    "src": "stars/deepika-padukone.png",
+    "author": "Narendra Modi",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Deepika_Padukone_2025_(1).png",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Deepika_Padukone_2025_%281%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Katrina Kaif",
+    "src": "stars/katrina-kaif.jpg",
+    "author": "PR WIRE Silverscreen Media Inc. (https://silverscreen.in)",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Katrina_Kaif_at_the_Bharat_audio_launch.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Katrina_Kaif_at_the_Bharat_audio_launch.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Anushka Sharma",
+    "src": "stars/anushka-sharma.jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Anushka_Sharma_promoting_Zero.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Anushka_Sharma_promoting_Zero.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Alia Bhatt",
+    "src": "stars/alia-bhatt.jpg",
+    "author": "Gabriel Hutchinson",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Alia_Bhatt_attends_at_the_2026_Cannes_Film_Festival_(cropped)_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Alia_Bhatt_attends_at_the_2026_Cannes_Film_Festival_%28cropped%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+    "name": "Kriti Sanon",
+    "src": "stars/kriti-sanon.jpg",
+    "author": "Verghese TK",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kriti_Sanon_at_Adipurush_pre_release_event_(2)_(cropped).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/43/Kriti_Sanon_at_Adipurush_pre_release_event_%282%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  }
+]

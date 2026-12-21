@@ -1,0 +1,402 @@
+[
+  {
+    "category": "sitcoms",
+    "name": "Rachel Green",
+    "src": "characters/rachel-green.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/78218/friends-rachel-green",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/3/7875.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Monica Geller",
+    "src": "characters/monica-geller.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/78219/friends-monica-geller",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/3/7879.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Phoebe Buffay",
+    "src": "characters/phoebe-buffay.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/78220/friends-phoebe-buffay",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/3/7876.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Joey Tribbiani",
+    "src": "characters/joey-tribbiani.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/78221/friends-joey-tribbiani",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/3/7877.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Chandler Bing",
+    "src": "characters/chandler-bing.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/78222/friends-chandler-bing",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/3/7878.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Ross Geller",
+    "src": "characters/ross-geller.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/78223/friends-ross-geller",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/3/7880.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Michael Scott",
+    "src": "characters/michael-scott.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85555/the-office-michael-scott",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11323.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Dwight Schrute",
+    "src": "characters/dwight-schrute.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85556/the-office-dwight-kurt-schrute",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11326.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Jim Halpert",
+    "src": "characters/jim-halpert.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85557/the-office-jim-halpert",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11324.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Pam Beesly",
+    "src": "characters/pam-beesly.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85558/the-office-pam-beesly",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11325.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Angela Martin",
+    "src": "characters/angela-martin.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85563/the-office-angela-martin",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11336.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Kevin Malone",
+    "src": "characters/kevin-malone.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85561/the-office-kevin-malone",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11339.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Stanley Hudson",
+    "src": "characters/stanley-hudson.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85560/the-office-stanley-hudson",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11340.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Oscar Martinez",
+    "src": "characters/oscar-martinez.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85564/the-office-oscar-martinez",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11338.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Kelly Kapoor",
+    "src": "characters/kelly-kapoor.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85567/the-office-kelly-kapoor",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11332.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Ryan Howard",
+    "src": "characters/ryan-howard.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85559/the-office-ryan-howard",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11337.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Andy Bernard",
+    "src": "characters/andy-bernard.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/85569/the-office-andy-bernard",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/4/11334.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Sheldon Cooper",
+    "src": "characters/sheldon-cooper.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/8868/the-big-bang-theory-sheldon-lee-cooper",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/175/439561.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Leonard Hofstadter",
+    "src": "characters/leonard-hofstadter.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/8867/the-big-bang-theory-leonard-leakey-hofstadter",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/175/439562.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Penny",
+    "src": "characters/penny.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/8869/the-big-bang-theory-penny",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/175/439563.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Howard Wolowitz",
+    "src": "characters/howard-wolowitz.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/8870/the-big-bang-theory-howard-joel-wolowitz",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/175/439567.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Raj Koothrappali",
+    "src": "characters/raj-koothrappali.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/8871/the-big-bang-theory-rajesh-ramayan-koothrappali",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/175/439564.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Amy Farrah Fowler",
+    "src": "characters/amy-farrah-fowler.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/8872/the-big-bang-theory-amy-farrah-fowler",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/175/439565.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Bernadette Rostenkowski",
+    "src": "characters/bernadette-rostenkowski.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/8873/the-big-bang-theory-bernadette-marianne-rostenkowski",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/175/439566.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Ted Mosby",
+    "src": "characters/ted-mosby.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/46414/how-i-met-your-mother-ted-mosby",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2452.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Robin Scherbatsky",
+    "src": "characters/robin-scherbatsky.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/46416/how-i-met-your-mother-robin-scherbatsky",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2456.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Barney Stinson",
+    "src": "characters/barney-stinson.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/46417/how-i-met-your-mother-barney-stinson",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2453.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Marshall Eriksen",
+    "src": "characters/marshall-eriksen.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/46415/how-i-met-your-mother-marshall-eriksen",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2455.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Lily Aldrin",
+    "src": "characters/lily-aldrin.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/46418/how-i-met-your-mother-lily-aldrin",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2454.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Jake Peralta",
+    "src": "characters/jake-peralta.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/7160/brooklyn-nine-nine-jake-peralta",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/253/633728.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Amy Santiago",
+    "src": "characters/amy-santiago.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/7163/brooklyn-nine-nine-amy-santiago",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/253/633733.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Raymond Holt",
+    "src": "characters/raymond-holt.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/7166/brooklyn-nine-nine-raymond-holt",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/253/633727.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Rosa Diaz",
+    "src": "characters/rosa-diaz.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/7161/brooklyn-nine-nine-rosa-diaz",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/253/633730.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Terry Jeffords",
+    "src": "characters/terry-jeffords.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/7162/brooklyn-nine-nine-terry-jeffords",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/253/633734.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Charles Boyle",
+    "src": "characters/charles-boyle.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/7164/brooklyn-nine-nine-charles-boyle",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/253/633729.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Gina Linetti",
+    "src": "characters/gina-linetti.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/7165/brooklyn-nine-nine-gina-linetti",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/1720.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Leslie Knope",
+    "src": "characters/leslie-knope.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/47328/parks-and-recreation-leslie-knope",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2440.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Ron Swanson",
+    "src": "characters/ron-swanson.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/47330/parks-and-recreation-ron-swanson",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2442.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "April Ludgate",
+    "src": "characters/april-ludgate.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/47331/parks-and-recreation-april-ludgate",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2445.jpg"
+  },
+  {
+    "category": "sitcoms",
+    "name": "Phil Dunphy",
+    "src": "characters/phil-dunphy.jpg",
+    "author": "Character image supplied by TVmaze; underlying rights remain with their respective owners",
+    "license": "TVmaze image API terms",
+    "licenseUrl": "https://www.tvmaze.com/api#images",
+    "source": "https://www.tvmaze.com/characters/12893/modern-family-phil-dunphy",
+    "original": "https://static.tvmaze.com/uploads/images/medium_portrait/151/379464.jpg"
+  }
+]
