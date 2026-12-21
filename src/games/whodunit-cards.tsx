@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { HowToPlay } from './shared'
 import { photoDescription, whodunitCategories, type Candidate, type usePhotoFallback, type WhodunitCategory } from './whodunit-catalog'
+import { PhotoCredit } from './PhotoCredit'
 import './whodunit.css'
 
 // Session only: the category offered as "Play again" after a replay.
@@ -78,16 +79,9 @@ export function PhotoCredits({ category }: { category: WhodunitCategory }) {
     <summary>Photo credits and licenses</summary>
     <p>
       {credits.some(candidate => candidate.inCharacter) && <>Character photographs supplied by <a href="https://www.tvmaze.com" target="_blank" rel="noopener noreferrer">TVmaze</a> under its <a href="https://www.tvmaze.com/api#images" target="_blank" rel="noopener noreferrer">image API terms</a>. TVmaze API data is <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>; underlying image rights remain with their respective owners. </>}
-      {credits.some(candidate => !candidate.inCharacter) && <>Portraits from Wikimedia Commons are cropped for display and retain their linked licenses. {category.fictional && 'These are performer portraits, not character stills. '}</>}
+      {credits.some(candidate => !candidate.inCharacter && 'source' in candidate.photo!) && <>Portraits from Wikimedia Commons are cropped for display and retain their linked licenses. {category.fictional && 'These are performer portraits, not character stills. '}</>}
       Images are resized for card display. No endorsement by the people, studios, or photographers is implied.
     </p>
-    <ul>{credits.map(candidate => {
-      const photo = candidate.photo!
-      return <li key={candidate.name}>
-        <a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.name}</a>
-        {' - '}{photo.author}{' - '}
-        <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a>
-      </li>
-    })}</ul>
+    <ul>{credits.map(candidate => <li key={candidate.name}><PhotoCredit photo={candidate.photo!} /></li>)}</ul>
   </details>
 }
