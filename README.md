@@ -40,7 +40,7 @@ It listens on port 10000 and on loopback (`127.0.0.1`) only, unless you change t
 | `PUBLIC_HOST` | none | Comma-separated host names (with `:port` if needed) this site may be reached by. Setting it switches on public mode, see below. |
 | `GEMINI_DAILY_LIMIT` | `400` | Public mode: Gemini requests per UTC day for everyone together. |
 | `GEMINI_VISITOR_DAILY_LIMIT` | `40` | Public mode: Gemini requests per UTC day per visitor. |
-| `TRUSTED_PROXY_HOPS` | `1` | Public mode: how many proxies sit in front of the server, used to read the visitor's address from `X-Forwarded-For` (1 to 10). |
+| `TRUSTED_PROXY_HOPS` | `1` | Public mode: how many proxies sit in front of the server, used to read the visitor's address from `X-Forwarded-For` (1 to 10). On Render, when unset, Cloudflare's `CF-Connecting-IP` header is used instead. |
 
 Public mode (when `PUBLIC_HOST` is set, or on Render) only accepts requests whose `Host` is one of the allowed names, applies the daily caps and per-visitor limits, and refuses the local AI provider. Without it, the server is in loopback mode: only this computer can use it and there are no daily caps.
 
@@ -190,12 +190,16 @@ Whodunit, Hangman, and Battleship can also be played with friends on their own d
 `render.yaml` describes one free Render web service for this site. These are steps for you to do yourself; nothing here runs automatically, and **this setup has not been tested on Render yet**.
 
 1. Check that `.env` and `.env.local` are not in git: `git ls-files .env .env.local` should print nothing, and `git check-ignore .env` should print `.env`.
-2. Create an empty repository on your Git host and push this project to it.
-3. In the Render dashboard choose **New > Blueprint**, connect that repository, and review the plan.
-4. When asked, enter `GEMINI_API_KEY` in the dashboard. It is deliberately not in `render.yaml`. Use a key from a project with no billing enabled (see Limits).
-5. After the deploy, open `https://<your-service>.onrender.com/healthz`: it should show `ok`. Then open the site and check the companion connects.
-6. Test poker with two devices: create a table on one, join from the other by link, add a bot, play a hand, refresh one device and confirm it keeps its seat.
-7. Check visitor addresses are read correctly behind Render's proxy. The server finds each visitor's address from the `X-Forwarded-For` header, taking the entry added by the nearest proxy; `TRUSTED_PROXY_HOPS` (default `1`) is how many proxies sit in front of it. If it is wrong, every visitor appears to share one address and so **share one visitor limit**: a few people using the companion can use up the daily allowance for everyone, and poker and room per-network limits are shared too. To test, open the site from two different networks (for example your phone on mobile data) and check both can still chat. If they cannot, try `TRUSTED_PROXY_HOPS` of `2` in the Render dashboard.
+2. The repository is already on GitHub. Check that the changes you want are merged to `main`, which Render deploys from.
+3. In the Render dashboard, first check whether an `office-sidequests` service already exists.
+   - If it does not, choose **New > Blueprint**, connect the repository and review the plan. When asked, enter `GEMINI_API_KEY`. Creating the Blueprint starts the first deploy.
+   - If it does, Render will not ask for the key again (a `sync: false` value is only asked for at first creation). Add `GEMINI_API_KEY` under the service's **Environment** if it is missing, then deploy.
+
+   The key is deliberately not in `render.yaml`. Use a key from a project with no billing enabled (see Limits).
+4. After the deploy, open `https://<your-service>.onrender.com/healthz`: it should show `ok`. Then open the site and check the companion connects.
+5. Test poker with two devices: create a table on one, join from the other by link, add a bot, play a hand, refresh one device and confirm it keeps its seat.
+6. Test an online room with two devices: create a Battleship, Whodunit or Hangman room on one, join from the other by link, and play a turn.
+7. Check visitor addresses are read correctly. On Render, with `TRUSTED_PROXY_HOPS` unset, the server uses the `CF-Connecting-IP` header that Cloudflare sets, and falls back to `X-Forwarded-For` if it is missing or not an address. If this goes wrong, visitors share one address and so **share limits**. To test, set `GEMINI_VISITOR_DAILY_LIMIT` to `1` for a while (one network then gets 4 chats a day), send one chat from each of four private windows on one network, then one from a second network (for example your phone on mobile data). The last one should be answered. If it says the companion is resting, the limits are shared: set `TRUSTED_PROXY_HOPS` to `2` or `3` in the dashboard (this switches to `X-Forwarded-For`) and repeat. Put the limit back to `40` afterwards.
 
 Deploys are manual (`autoDeployTrigger: "off"`) because a restart ends every live poker table and online room. Deploy from the dashboard when nobody is playing. `region` is set to `singapore` in `render.yaml`; change it if you prefer another.
 
@@ -204,7 +208,7 @@ Deploys are manual (`autoDeployTrigger: "off"`) because a restart ends every liv
 - **Render's free plan** spins the service down after 15 minutes without traffic, and waking takes about a minute. Open poker and room connections count as traffic. Render may also restart a free service at any time, and every restart or deploy **ends all poker tables and online rooms**, because they are in memory. The service must stay at **one instance**; do not scale it.
 - **Daily caps are in memory** and reset when the server restarts, so they are not a guarantee. The dependable protection is a Gemini key from a project **with no billing enabled**, so Google stops at its free quota. Automatic reactions may use at most half of each cap, so chat still works; when a cap is reached the companion says it is resting until tomorrow.
 - **Google's data use:** on Gemini's free tier, Google may use submitted messages to improve its products. The companion panel says so, and visitors should not type private information.
-- The deployed site publicly serves the bundled character and celebrity photos in `public`. Check you are comfortable with their usage terms (see Star photographs) before deploying.
+- The deployed site publicly serves the bundled character and celebrity photos in `public`. Check you are comfortable with their usage terms (see Star photographs) before deploying. The default companions on `main` are Satoru Gojo, Deadpool and Michael Scott, which are franchise characters rather than originals; `themeCharacters` in `src/companion/characters/index.ts` picks which are shown.
 - The site is open to anyone with the link. Strangers can create tables and rooms, but joining yours needs your code.
 
 ## Countdown behavior

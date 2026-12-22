@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http'
 import { isIP } from 'node:net'
 
 export type AccessMode = 'loopback' | 'public'
-export type AccessOptions = { access?: AccessMode; allowedHosts?: readonly string[]; trustProxyHops?: number }
+export type AccessOptions = { access?: AccessMode; allowedHosts?: readonly string[]; trustProxyHops?: number; clientIpHeader?: string }
 const loopbackNames = ['127.0.0.1', 'localhost', '[::1]']
 // Private (LAN) IPv4 literals may be served over plain http; public host names never are.
 export function isPrivateIpv4(hostname: string) {
@@ -30,6 +30,7 @@ export function createAccess(options: AccessOptions = {}) {
   const isPublic = options.access === 'public'
   const allowed = new Set((options.allowedHosts ?? []).map(host => host.trim().toLowerCase()).filter(Boolean))
   const hops = Math.max(1, Math.floor(options.trustProxyHops ?? 1))
+  const ipHeader = options.clientIpHeader
   // Returns a refusal reason, or null when the request may use the companion API.
   function check(req: IncomingMessage, requireOrigin = false): string | null {
     let host: URL
@@ -47,11 +48,15 @@ export function createAccess(options: AccessOptions = {}) {
     const same = origin === `https://${host.host}` || ((loopbackNames.includes(host.hostname) || isPrivateIpv4(host.hostname)) && origin === `http://${host.host}`)
     return same ? null : 'Companion requests must come from this site.'
   }
-  // The visitor address. Only public mode reads X-Forwarded-For, and then only the entry the nearest trusted proxy appended
-  // (the rightmost, or `hops` from the right): anything a client sends sits to its left and is never used.
+  // The visitor address. Only public mode reads proxy headers. A configured `clientIpHeader` wins when it holds a valid address:
+  // it is set on Render only, where Cloudflare sits in front and overwrites CF-Connecting-IP with the visitor's address. Anywhere
+  // else a client could send that header itself, so it is not configured. Otherwise only the X-Forwarded-For entry the nearest
+  // trusted proxy appended is used (the rightmost, or `hops` from the right): anything a client sends sits to its left.
   function clientIp(req: IncomingMessage) {
     const peer = normalizeIp(req.socket.remoteAddress ?? '') || 'unknown'
     if (!isPublic) return peer
+    const named = ipHeader ? normalizeIp(String(req.headers[ipHeader] ?? '').trim()) : ''
+    if (named) return named
     const entries = String(req.headers['x-forwarded-for'] ?? '').split(',').map(entry => entry.trim()).filter(Boolean)
     return normalizeIp(entries[entries.length - hops] ?? '') || peer
   }

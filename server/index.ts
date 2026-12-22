@@ -144,6 +144,8 @@ export function readSettings(env: NodeJS.ProcessEnv = process.env) {
   for (const host of allowedHosts) if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(host)) throw new Error(`PUBLIC_HOST entry "${host}" must be a bare host name such as chat.example.com.`)
   if (isPublic && allowedHosts.length === 0) throw new Error('Public mode needs a host name: set PUBLIC_HOST (comma-separated) or run on Render, which sets RENDER_EXTERNAL_HOSTNAME.')
   return {
+    // Render appends an undocumented number of X-Forwarded-For entries, so use Cloudflare's header unless the hop count is set by hand.
+    clientIpHeader: render && !env.TRUSTED_PROXY_HOPS?.trim() ? 'cf-connecting-ip' : undefined,
     port: integer('PORT', env.PORT, 10_000, 65_535),
     host: env.HOST?.trim() || (render ? '0.0.0.0' : '127.0.0.1'),
     access: isPublic ? 'public' as const : 'loopback' as const,

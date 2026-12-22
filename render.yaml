@@ -1,4 +1,4 @@
-# Render Blueprint: one free Node web service that serves the site, the Gemini companion API and online poker.
+# Render Blueprint: one free Node web service that serves the site, the Gemini companion API, online poker and online rooms.
 # Create it from the Render dashboard (New > Blueprint). See "Deploy to Render" in README.md.
 services:
   - type: web
@@ -8,9 +8,11 @@ services:
     # Region defaults to oregon. Singapore is closer to India; change or remove this line as you like.
     region: singapore
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm start
+    # Running node directly means Render's shutdown signal reaches the server, so players get a clean "restarting" close
+    # (npm does not reliably pass it on).
+    startCommand: node server/index.ts
     healthCheckPath: /healthz
-    # Deploys are manual on purpose: a restart ends every live poker table, so a push must not trigger one by surprise.
+    # Deploys are manual on purpose: a restart ends every live poker table and online room, so a push must not trigger one by surprise.
     # Deploy from the dashboard (Manual Deploy) when nobody is playing.
     autoDeployTrigger: "off"
     envVars:
