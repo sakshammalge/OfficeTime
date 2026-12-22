@@ -320,6 +320,15 @@ it('ignores spoofed X-Forwarded-For entries and caps a network even when cookies
   expect(ok).toBe(8)
   expect(refused).toBe(4)
 })
+it('counts companion, poker and room visitors by the Render header when one is configured', async () => {
+  await start({ ...publicOptions, clientIpHeader: 'cf-connecting-ip', visitorDailyLimit: 1 })
+  const from = (address: string) => post(chat, { ip: '172.16.0.9', cookie: cookie(5), headers: { 'CF-Connecting-IP': address } })
+  expect((await from('1.2.3.4')).status).toBe(200)
+  expect((await from('5.6.7.8')).status).toBe(200)
+  // poker and rooms are handed this same access object
+  const req = { headers: { 'cf-connecting-ip': '1.2.3.4' }, socket: {} } as never
+  expect(app!.access.clientIp(req)).toBe('1.2.3.4')
+})
 it('picks the trusted proxy entry by position and ignores the header entirely in loopback mode', () => {
   const req = (forwarded: string) => ({ headers: { 'x-forwarded-for': forwarded }, socket: { remoteAddress: '::ffff:192.168.1.5' } }) as never
   expect(createAccess({ access: 'public', allowedHosts: ['a.test'] }).clientIp(req('9.9.9.9, 1.2.3.4'))).toBe('1.2.3.4')
