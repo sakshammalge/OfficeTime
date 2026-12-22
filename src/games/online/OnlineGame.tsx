@@ -7,7 +7,7 @@ import { clearRoomParams, roomLink } from './session'
 import { useRoom } from './useRoom'
 import './online.css'
 
-const DEFAULT_SETTINGS: Record<RoomGame, RoomSettings> = { battleship: {}, hangman: { rounds: 3 }, whodunit: { category: 'bollywood' } }
+const DEFAULT_SETTINGS: Record<RoomGame, RoomSettings> = { battleship: {}, hangman: { rounds: 3 }, whodunit: { category: 'bollywood' }, fourrow: {}, dots: { size: 'medium' } }
 
 // Whether the match is waiting on this player, for the tab title.
 function yourMove({ phase, board, you }: RoomView) {
@@ -17,6 +17,8 @@ function yourMove({ phase, board, you }: RoomView) {
     if (board.stage === 'setting') return board.setter === you
     return board.stage === 'guessing' && board.progress.some(entry => entry.seat === you && entry.status === 'playing')
   }
+  if (board.kind === 'fourrow') return board.turn === you
+  if (board.kind === 'dots') return board.turn !== null && board.slots[board.turn].seat === you
   if (board.stage === 'picking') return !board.picked.includes(you)
   return board.stage === 'asking' ? board.turn === you : board.stage === 'answering' && board.turn !== you
 }

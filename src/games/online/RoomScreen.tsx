@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { DOTS_SIZE_LABELS } from '../dots-rules'
 import { OnlineBattleship } from './OnlineBattleship'
+import { OnlineDots } from './OnlineDots'
+import { OnlineFourRow } from './OnlineFourRow'
 import { OnlineHangman } from './OnlineHangman'
 import { OnlineWhodunit } from './OnlineWhodunit'
+import { isGroupGame } from './protocol'
 import type { RoomPlayer, RoomResult, RoomView } from './protocol'
 import { SettingsFields } from './settings'
 import { whodunitCategories } from '../whodunit-catalog'
@@ -43,7 +47,7 @@ export function RoomScreen({ room, status, error, busy, send, onRetry, onLeave }
   const link = `${window.location.origin}${window.location.pathname}?room=${room.code}&game=${room.game}`
   const live = status === 'live'
   const idle = !live || busy
-  const group = room.game === 'hangman'
+  const group = isGroupGame(room.game)
   const playing = room.phase === 'playing'
   const short = !playing && room.players.length < 2
   const others = room.players.filter(player => player.seat !== room.you)
@@ -68,9 +72,12 @@ export function RoomScreen({ room, status, error, busy, send, onRetry, onLeave }
   function remove(player: RoomPlayer) {
     if (window.confirm(`Remove ${player.name} from the room?`)) send({ type: 'remove', seat: player.seat })
   }
-  const settings = !playing && (room.game === 'hangman' || room.game === 'whodunit') &&
+  const chosen = room.game === 'hangman' ? `Rounds: ${room.settings.rounds}`
+    : room.game === 'dots' ? `Board size: ${DOTS_SIZE_LABELS[room.settings.size!]}`
+    : room.game === 'whodunit' ? `Category: ${categoryName(room.settings.category)}` : ''
+  const settings = !playing && chosen !== '' &&
     (room.isHost ? <SettingsFields game={room.game} settings={room.settings} disabled={idle} onChange={value => send({ type: 'settings', settings: value })} />
-      : <p className="or-note">{group ? `Rounds: ${room.settings.rounds}` : `Category: ${categoryName(room.settings.category)}`}</p>)
+      : <p className="or-note">{chosen}</p>)
   const start = (label: string) => room.isHost
     ? <button type="button" className="game-button" disabled={idle || !room.canStart} onClick={() => send({ type: 'start' })}>{label}</button>
     : <p>Waiting for {host} to start{room.phase === 'finished' ? ' the next match' : ''}.</p>
@@ -80,6 +87,8 @@ export function RoomScreen({ room, status, error, busy, send, onRetry, onLeave }
     const shared = { room, busy, live, send }
     if (room.board.kind === 'battleship') return <OnlineBattleship key={room.match} {...shared} view={room.board} />
     if (room.board.kind === 'hangman') return <OnlineHangman key={room.match} {...shared} view={room.board} />
+    if (room.board.kind === 'fourrow') return <OnlineFourRow key={room.match} {...shared} view={room.board} />
+    if (room.board.kind === 'dots') return <OnlineDots key={room.match} {...shared} view={room.board} />
     return <OnlineWhodunit key={room.match} {...shared} view={room.board} />
   }
 
@@ -121,7 +130,7 @@ export function RoomScreen({ room, status, error, busy, send, onRetry, onLeave }
       {room.phase === 'lobby' && settings}
     </section>}
     {room.phase === 'lobby' && !short && <section className="or-panel" aria-label="Ready to start">
-      {group ? <><p>{room.players.length} players are here. Friends who join later play from the next word.</p>{settings}{start('Start match')}</> : <p>Starting the match&hellip;</p>}
+      {group ? <><p>{room.players.length} players are here. {room.game === 'dots' ? 'Friends who join later watch, and play in the next match.' : 'Friends who join later play from the next word.'}</p>{settings}{start('Start match')}</> : <p>Starting the match&hellip;</p>}
     </section>}
     {board()}
   </div>

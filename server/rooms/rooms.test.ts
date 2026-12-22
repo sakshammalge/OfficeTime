@@ -22,7 +22,7 @@ const probe = (): Probe => {
 }
 const messages = (p: Probe) => p.frames.map(f => JSON.parse(f) as RoomServerMessage)
 const view = (p: Probe): RoomView => messages(p).flatMap(m => (m.type === 'state' ? [m.room] : [])).at(-1)!
-const board = <K extends 'battleship' | 'hangman' | 'whodunit'>(p: Probe) => view(p).board as Extract<NonNullable<RoomView['board']>, { kind: K }>
+const board = <K extends RoomGame>(p: Probe) => view(p).board as Extract<NonNullable<RoomView['board']>, { kind: K }>
 const errors = (p: Probe) => messages(p).flatMap(m => (m.type === 'error' ? [m.code] : []))
 
 let manager: RoomManager
@@ -34,7 +34,7 @@ function enter(result: EnterResult, sink: Probe): Player {
   const w = messages(sink).find(m => m.type === 'welcome') as Extract<RoomServerMessage, { type: 'welcome' }>
   return { sink, session: result.session, token: w.token, seat: w.seat, code: w.code }
 }
-const defaults: Record<RoomGame, RoomSettings> = { battleship: {}, hangman: { rounds: 1 }, whodunit: { category: 'bollywood' } }
+const defaults: Record<RoomGame, RoomSettings> = { battleship: {}, hangman: { rounds: 1 }, whodunit: { category: 'bollywood' }, fourrow: {}, dots: { size: 'small' } }
 const host = (game: RoomGame, name = 'Ann', ip = `1.1.1.${++n}`) => { const sink = probe(); return enter(manager.create(ip, game, name, defaults[game], sink), sink) }
 const guest = (game: RoomGame, code: string, name = 'Bo', ip = `2.2.2.${++n}`) => { const sink = probe(); return enter(manager.join(ip, game, code, name, sink), sink) }
 const resume = (p: Player) => { const sink = probe(); return enter(manager.resume('7.7.7.7', p.code, p.token, sink), sink) }
@@ -205,6 +205,82 @@ describe('hangman rooms', () => {
     for (let i = 0; i < 7; i++) guest('hangman', a.code, `G${i}`)
     expect(manager.join('3.3.3.3', 'hangman', a.code, 'Ninth', probe())).toMatchObject({ ok: false, error: { code: 'roomFull' } })
     expect(view(a.sink).players).toHaveLength(8)
+  })
+})
+
+const drop = (p: Player, column: number) => send(p, { type: 'drop', match: view(p.sink).match, seq: board<'fourrow'>(p.sink).seq, column })
+const line = (p: Player, edge: number) => send(p, { type: 'line', match: view(p.sink).match, seq: board<'dots'>(p.sink).seq, edge })
+
+describe('four in a row rooms', () => {
+  it('starts with two, alternates who starts and forfeits a leaver', () => {
+    make()
+    const a = host('fourrow')
+    send(a, { type: 'start' })
+    expect(errors(a.sink)).toEqual(['illegalAction'])
+    const b = guest('fourrow', a.code)
+    expect(manager.join('3.3.3.3', 'fourrow', a.code, 'Cy', probe())).toMatchObject({ ok: false, error: { code: 'roomFull' } })
+    expect(view(b.sink)).toMatchObject({ phase: 'playing', canStart: false, board: { first: a.seat, turn: a.seat } })
+    for (const column of [0, 1, 0, 1, 0, 1, 0]) drop(board<'fourrow'>(a.sink).turn === a.seat ? a : b, column)
+    expect(view(b.sink)).toMatchObject({ phase: 'finished', result: { winners: [{ seat: a.seat, name: 'Ann' }], reason: 'played', leaver: null } })
+    send(a, { type: 'ready' })
+    send(b, { type: 'ready' })
+    expect(view(a.sink)).toMatchObject({ match: 2, board: { first: b.seat, turn: b.seat, last: null } })
+    send(a, { type: 'leave' })
+    expect(view(b.sink)).toMatchObject({ phase: 'finished', result: { winners: [{ seat: b.seat, name: 'Bo' }], reason: 'left', leaver: 'Ann' } })
+  })
+})
+
+describe('dots and boxes rooms', () => {
+  it('waits for the host, lets a newcomer watch and gives a freed seat none of the old boxes', () => {
+    make()
+    const a = host('dots')
+    send(a, { type: 'start' })
+    expect(errors(a.sink)).toEqual(['notEnoughPlayers'])
+    const b = guest('dots', a.code)
+    expect(view(a.sink)).toMatchObject({ phase: 'lobby', canStart: true })
+    const c = guest('dots', a.code, 'Cy')
+    send(b, { type: 'start' })
+    send(a, { type: 'start' })
+    expect(view(c.sink)).toMatchObject({ phase: 'playing', canStart: false, board: { turn: 0, size: 'small' } })
+    send(a, { type: 'settings', settings: { size: 'large' } })
+    expect(errors(a.sink).at(-1)).toBe('illegalAction')
+    const d = guest('dots', a.code, 'Di')
+    expect(board<'dots'>(d.sink).slots.map(s => s.name)).toEqual(['Ann', 'Bo', 'Cy'])
+    line(d, 0)
+    expect(errors(d.sink)).toEqual(['illegalAction'])
+    line(a, 0); line(b, 3); line(c, 12); line(a, 13) // Ann closes a box and keeps the turn
+    line(a, 1)
+    expect(board<'dots'>(d.sink)).toMatchObject({ turn: 1, slots: [{ boxes: 1 }, { boxes: 0 }, { boxes: 0 }] })
+    send(b, { type: 'leave' }) // on their own turn
+    expect(view(a.sink)).toMatchObject({ phase: 'playing', result: null, board: { turn: 2 } })
+    const e = guest('dots', a.code, 'Ed')
+    expect(e.seat).toBe(b.seat)
+    line(e, 2)
+    expect(errors(e.sink)).toEqual(['illegalAction'])
+    expect(board<'dots'>(e.sink).slots[1]).toEqual({ seat: null, name: 'Bo', boxes: 0 })
+    send(a, { type: 'leave' })
+    // two watchers are still seated, but only Cy is left playing
+    expect(view(c.sink)).toMatchObject({ phase: 'finished', result: { winners: [{ seat: c.seat, name: 'Cy' }], reason: 'left', leaver: 'Ann' } })
+    expect(view(c.sink).players.find(p => p.seat === c.seat)!.wins).toBe(1)
+    expect(view(e.sink)).toMatchObject({ isHost: true, canStart: true })
+    send(e, { type: 'ready' })
+    expect(errors(e.sink).at(-1)).toBe('illegalAction')
+    send(e, { type: 'start' })
+    expect(view(d.sink)).toMatchObject({ phase: 'playing', match: 2, result: null, board: { turn: 1 } })
+    expect(board<'dots'>(d.sink).slots.map(s => s.name)).toEqual(['Ed', 'Cy', 'Di'])
+    expect(board<'dots'>(d.sink).edges.every(edge => edge === null)).toBe(true)
+    for (let edge = 0; edge < 24; edge++) line([e, c, d].find(p => p.seat === board<'dots'>(d.sink).slots[board<'dots'>(d.sink).turn!].seat)!, edge)
+    expect(view(d.sink)).toMatchObject({ phase: 'finished', result: { reason: 'played', leaver: null } })
+    expect(view(d.sink).result!.winners.length).toBeGreaterThan(0)
+  })
+
+  it('seats six and no more', () => {
+    make()
+    const a = host('dots')
+    for (let i = 0; i < 5; i++) guest('dots', a.code, `G${i}`)
+    expect(manager.join('3.3.3.3', 'dots', a.code, 'Seventh', probe())).toMatchObject({ ok: false, error: { code: 'roomFull' } })
+    send(a, { type: 'start' })
+    expect(board<'dots'>(a.sink).slots).toHaveLength(6)
   })
 })
 

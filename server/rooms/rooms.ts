@@ -3,11 +3,13 @@ import { createHourlyLimit, createThrottle } from '../entry-limits.ts'
 import { defaultRandomInt } from '../poker/cards.ts'
 import type { RandomInt } from '../poker/cards.ts'
 import * as battleship from './battleship.ts'
+import * as dots from './dots.ts'
+import * as fourrow from './fourrow.ts'
 import * as hangman from './hangman.ts'
 import * as whodunit from './whodunit.ts'
 import type { Move } from './match.ts'
 import { CLOSE, SEAT_RELEASE_MS, generateCode, normalizeName } from '../../src/games/poker/protocol.ts'
-import { NEXT_WORD_MS, ROOM_LIMITS, isRoomSettings } from '../../src/games/online/protocol.ts'
+import { NEXT_WORD_MS, ROOM_LIMITS, isGroupGame, isRoomSettings } from '../../src/games/online/protocol.ts'
 import type { RoomClientMessage, RoomErrorCode, RoomGame, RoomGameMessage, RoomResult, RoomServerMessage, RoomSettings, RoomView } from '../../src/games/online/protocol.ts'
 
 // Live rooms, seats, timers, reconnects and the host role. Like the poker tables it knows nothing about sockets.
@@ -26,6 +28,8 @@ export type Board =
   | { game: 'battleship'; state: battleship.BattleshipState }
   | { game: 'hangman'; state: hangman.HangmanState }
   | { game: 'whodunit'; state: whodunit.WhodunitState }
+  | { game: 'fourrow'; state: fourrow.FourRowState }
+  | { game: 'dots'; state: dots.DotsMatch }
 export type RoomManager = {
   create(ip: string, game: RoomGame, name: string, settings: RoomSettings, sink: Sink): EnterResult
   join(ip: string, game: RoomGame, code: string, name: string, sink: Sink): EnterResult
@@ -41,12 +45,23 @@ const systemClock: Clock = {
   setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
   clearTimeout: handle => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
 }
-const titles: Record<RoomGame, string> = { battleship: 'Battleship', hangman: 'Hangman', whodunit: 'Whodunit' }
+const titles: Record<RoomGame, string> = { battleship: 'Battleship', hangman: 'Hangman', whodunit: 'Whodunit', fourrow: 'Four in a Row', dots: 'Dots & Boxes' }
 const hash = (token: string) => createHash('sha256').update(token).digest()
 const fail = (code: RoomErrorCode, message: string): Failure => ({ ok: false, error: { code, message } })
 const notFound = () => fail('notFound', 'That room or seat is not available.')
 const badName = () => fail('badMessage', 'Choose a nickname of 1 to 16 characters.')
 const badSettings = 'Those settings do not fit this game.'
+
+type Engine<S> = {
+  apply(state: S, seat: number, message: RoomGameMessage): Move<S>
+  leave(state: S, seat: number): S
+  viewFor(state: S, seat: number, nextMs: number | null): NonNullable<RoomView['board']>
+}
+type StateOf<G extends RoomGame> = Extract<Board, { game: G }>['state']
+const engines: { [G in RoomGame]: Engine<StateOf<G>> } = { battleship, hangman, whodunit, fourrow, dots }
+// A board's state always belongs to the engine its own game names, which the type system cannot follow.
+const engineFor = (game: RoomGame) => engines[game] as unknown as Engine<unknown>
+const withState = (board: Board, state: unknown) => ({ game: board.game, state }) as Board
 
 type Member = { name: string; tokenHash: Uint8Array; sink: Sink | null; away: number | null; releaseTimer: unknown; wins: number }
 type Room = {
@@ -75,14 +90,10 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
   const error = (sink: Sink, code: RoomErrorCode, message: string) => send(sink, { type: 'error', code, message })
   const connected = (r: Room) => [...r.members.values()].some(member => member.sink !== null)
   const seated = (r: Room) => [...r.members].sort(([a], [b]) => a - b).map(([seat, member]) => ({ seat, name: member.name }))
-  const twoPlayer = (game: RoomGame) => game !== 'hangman'
 
   function boardView(r: Room, seat: number): RoomView['board'] {
-    const board = r.board
-    if (!board) return null
-    if (board.game === 'battleship') return battleship.viewFor(board.state, seat)
-    if (board.game === 'whodunit') return whodunit.viewFor(board.state, seat)
-    return hangman.viewFor(board.state, seat, r.revealAt === null ? null : Math.max(0, r.revealAt - clock.now()))
+    if (!r.board) return null
+    return engineFor(r.board.game).viewFor(r.board.state, seat, r.revealAt === null ? null : Math.max(0, r.revealAt - clock.now()))
   }
 
   function broadcast(r: Room) {
@@ -97,7 +108,7 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
         type: 'state',
         room: {
           code: r.code, game: r.game, phase: r.phase, match: r.match, you: seat, isHost: seat === r.host,
-          canStart: seat === r.host && r.game === 'hangman' && r.phase !== 'playing' && r.members.size >= ROOM_LIMITS.hangman.min,
+          canStart: seat === r.host && isGroupGame(r.game) && r.phase !== 'playing' && r.members.size >= ROOM_LIMITS[r.game].min,
           players, settings: r.settings, ready: [...r.ready], board: boardView(r, seat), result: r.result,
         },
       })
@@ -117,11 +128,17 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
       r.board = { game: 'hangman', state: hangman.create(players, r.settings.rounds!) }
       return
     }
+    if (r.game === 'dots') {
+      r.board = { game: 'dots', state: dots.create(players, r.settings.size!, (r.match - 1) % players.length) }
+      return
+    }
     const seats: [number, number] = [players[0].seat, players[1].seat]
     const starter = seats[(r.match - 1) % 2]
     r.board = r.game === 'battleship'
       ? { game: 'battleship', state: battleship.create(seats, starter) }
-      : { game: 'whodunit', state: whodunit.create(seats, starter, r.settings.category!, randomInt(1_000_000_000)) }
+      : r.game === 'fourrow'
+        ? { game: 'fourrow', state: fourrow.create(seats, starter) }
+        : { game: 'whodunit', state: whodunit.create(seats, starter, r.settings.category!, randomInt(1_000_000_000)) }
   }
 
   // Runs after anything that may have changed the board: records a result and keeps the reveal clock going.
@@ -129,7 +146,8 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
     const board = r.board
     if (r.closed || !board) return
     if (r.phase === 'playing' && board.state.stage === 'over') {
-      const left = leaver !== null && r.members.size < ROOM_LIMITS[r.game].min
+      // A Dots & Boxes leave only ends the match when one player is left in it, however many are watching.
+      const left = leaver !== null && (r.members.size < ROOM_LIMITS[r.game].min || board.game === 'dots')
       const winners = (board.state.winners ?? []).flatMap(seat => r.members.has(seat) ? [{ seat, name: r.members.get(seat)!.name }] : [])
       if (winners.length === 1) r.members.get(winners[0].seat)!.wins++
       r.phase = 'finished'
@@ -201,10 +219,7 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
     member.sink = null
     if (!r.members.size) { closeRoom(r, 'The room is empty.', CLOSE.TABLE_CLOSED); return }
     r.ready.clear()
-    const board = r.board
-    if (board?.game === 'battleship') r.board = { game: 'battleship', state: battleship.leave(board.state, seat) }
-    else if (board?.game === 'whodunit') r.board = { game: 'whodunit', state: whodunit.leave(board.state, seat) }
-    else if (board?.game === 'hangman') r.board = { game: 'hangman', state: hangman.leave(board.state, seat) }
+    if (r.board) r.board = withState(r.board, engineFor(r.board.game).leave(r.board.state, seat))
     settle(r, member.name)
     ensureHost(r)
     armClose(r)
@@ -231,7 +246,7 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
     r.ready.clear()
     send(sink, { type: 'welcome', code: r.code, token, seat })
     if (r.board?.game === 'hangman') r.board = { game: 'hangman', state: hangman.join(r.board.state, { seat, name }) }
-    if (twoPlayer(r.game) && r.phase !== 'playing' && r.members.size === ROOM_LIMITS[r.game].min) startMatch(r)
+    if (!isGroupGame(r.game) && r.phase !== 'playing' && r.members.size === ROOM_LIMITS[r.game].min) startMatch(r)
     settle(r)
     ensureHost(r)
     armClose(r)
@@ -245,18 +260,14 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
     const board = r.board
     if (!board) return error(sink, 'illegalAction', 'The match has not started yet.')
     if (message.type === 'skip' && seat !== r.host) return error(sink, 'notHost', 'Only the host can do that.')
-    const apply = <S>(move: Move<S>, wrap: (state: S) => Board) => {
-      if (!move.ok) return error(sink, move.code, move.message)
-      touch(r)
-      // A repeated letter is accepted but changes nothing, so nobody needs telling.
-      if (move.state === board.state) return
-      r.board = wrap(move.state)
-      settle(r)
-      broadcast(r)
-    }
-    if (board.game === 'battleship') apply(battleship.apply(board.state, seat, message), state => ({ game: 'battleship', state }))
-    else if (board.game === 'whodunit') apply(whodunit.apply(board.state, seat, message), state => ({ game: 'whodunit', state }))
-    else apply(hangman.apply(board.state, seat, message), state => ({ game: 'hangman', state }))
+    const move = engineFor(board.game).apply(board.state, seat, message)
+    if (!move.ok) return error(sink, move.code, move.message)
+    touch(r)
+    // A repeated letter is accepted but changes nothing, so nobody needs telling.
+    if (move.state === board.state) return
+    r.board = withState(board, move.state)
+    settle(r)
+    broadcast(r)
   }
 
   function sessionFor(r: Room, seat: number, sink: Sink): Session {
@@ -279,15 +290,15 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
           return accepted()
         }
         case 'start': {
-          if (r.game !== 'hangman') return error(sink, 'illegalAction', 'This game starts by itself.')
+          if (!isGroupGame(r.game)) return error(sink, 'illegalAction', 'This game starts by itself.')
           if (!hostOnly()) return
           if (r.phase === 'playing') return error(sink, 'illegalAction', 'A match is already in progress.')
-          if (r.members.size < ROOM_LIMITS.hangman.min) return error(sink, 'notEnoughPlayers', 'At least two players are needed.')
+          if (r.members.size < ROOM_LIMITS[r.game].min) return error(sink, 'notEnoughPlayers', 'At least two players are needed.')
           startMatch(r)
           return accepted()
         }
         case 'ready': {
-          if (!twoPlayer(r.game) || r.phase !== 'finished') return error(sink, 'illegalAction', 'There is no finished match to play again.')
+          if (isGroupGame(r.game) || r.phase !== 'finished') return error(sink, 'illegalAction', 'There is no finished match to play again.')
           if (r.members.size < ROOM_LIMITS[r.game].min) return error(sink, 'notEnoughPlayers', 'Wait for another player to join.')
           r.ready.add(seat)
           if (r.ready.size >= r.members.size) startMatch(r)

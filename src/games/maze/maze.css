@@ -1,0 +1,5 @@
+/* The arrow pad is for thumbs; with a mouse and keyboard it only takes up room. */
+.maze-pad .game-directions { margin: 0 auto; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 44px); gap: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .maze-pad { display: none; }
+}

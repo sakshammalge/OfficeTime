@@ -1,0 +1,28 @@
+/* Shared look of the canvas games: a small cabinet around the screen. */
+.retro-game { container-type: inline-size; }
+.retro-play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* The height cap leaves room for the page header and, when stacked, the metrics; 24px is the cabinet's own frame. */
+.retro-stage { justify-self: center; width: 100%; min-width: 0; max-width: max(240px, calc((100dvh - 370px) * var(--ratio, 1) + 24px)); }
+.retro-cabinet { position: relative; padding: 16px 10px 10px; border: 2px solid var(--border); border-radius: 22px 22px 14px 14px; background: linear-gradient(var(--accent-soft), transparent 40%), var(--bg); box-shadow: 0 5px 0 var(--border), inset 0 0 0 1px var(--accent-soft); }
+.retro-cabinet::before { content: ''; position: absolute; top: 5px; left: 50%; width: 54px; height: 6px; translate: -50% 0; background: radial-gradient(circle, var(--accent) 0 2.5px, transparent 3px) 0 0 / 18px 6px; }
+.retro-screen { position: relative; aspect-ratio: var(--ratio, 1); overflow: hidden; border-radius: 8px; border: 1px solid var(--border); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.retro-screen[data-phase='running'] { touch-action: none; }
+.retro-screen canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.retro-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.retro-side > * { margin-block: 0; }
+.retro-side .game-status, .retro-side .game-howto { margin: 0; }
+.retro-buttons, .retro-pad { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.retro-hold { flex: 1 1 64px; max-width: 96px; min-width: 56px; min-height: 52px; font-size: 1.3rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.game-panel .retro-hold:not(:disabled):hover { transform: none; }
+.game-panel .retro-hold:not(:disabled):active { background: var(--accent-soft); border-color: var(--accent); }
+/* Wide panels: metrics head the side column, so the board starts right under the panel header and can grow. */
+@container (min-width: 700px) {
+  .retro-play { grid-template-columns: minmax(0, 1fr) 260px; grid-template-rows: auto 1fr; align-items: start; column-gap: 20px; }
+  .retro-stage { grid-column: 1; grid-row: 1 / span 2; max-width: max(240px, calc((100dvh - 305px) * var(--ratio, 1) + 24px)); }
+  .retro-play > .boards-metrics { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 1fr 1fr; }
+  .retro-side { grid-column: 2; grid-row: 2; }
+}
+/* With a keyboard and mouse the on-screen pad only takes up room. */
+@media (hover: hover) and (pointer: fine) {
+  .retro-pad { display: none; }
+}

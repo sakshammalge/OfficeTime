@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.clearAllMocks() })
 
 const player = (seat: number, name: string, patch: Partial<RoomPlayer> = {}): RoomPlayer => ({ seat, name, connected: true, isHost: seat === 0, wins: 0, ...patch })
-const settingsFor = { battleship: {}, hangman: { rounds: 3 }, whodunit: { category: 'bollywood' } } as const
+const settingsFor = { battleship: {}, hangman: { rounds: 3 }, whodunit: { category: 'bollywood' }, fourrow: {}, dots: { size: 'medium' } } as const
 const room = (patch: Partial<RoomView> = {}): RoomView => ({
   code: 'ABC234', game: 'battleship', phase: 'lobby', match: 0, you: 0, isHost: true, canStart: false, players: [player(0, 'Ann')],
   settings: settingsFor[patch.game ?? 'battleship'], ready: [], board: null, result: null, ...patch,

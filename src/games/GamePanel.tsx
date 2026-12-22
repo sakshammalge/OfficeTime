@@ -19,7 +19,7 @@ import type { GameOutcome, GameResult, PlayMoment } from '../companion/dialogue'
 import { isSoloGame } from '../companion/activity'
 import type { GameActivity } from '../companion/activity'
 
-export type GameId = 'memory' | 'snake' | '2048' | 'reaction' | 'typing' | 'tictactoe' | 'stopwatch' | 'bollywood' | 'hangman' | 'battleship' | 'poker'
+export type GameId = 'memory' | 'snake' | '2048' | 'reaction' | 'typing' | 'tictactoe' | 'stopwatch' | 'bollywood' | 'hangman' | 'battleship' | 'bricks' | 'aliens' | 'maze' | 'fourrow' | 'dots' | 'poker'
 export type Mode = 'solo' | 'duo' | 'online'
 type Props = {
   game: GameId
@@ -35,7 +35,7 @@ type Props = {
   finish?: FinishClock
   onTurn?: (yourTurn: boolean) => void
 }
-import { Bollywood, OnlineGame, Poker } from './lazy-games'
+import { Aliens, Bollywood, Bricks, Dots, FourRow, Maze, OnlineGame, Poker } from './lazy-games'
 class LoadGuard extends ReactComponent<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
@@ -43,7 +43,7 @@ class LoadGuard extends ReactComponent<{ children: ReactNode }, { failed: boolea
     return this.state.failed ? <div className="game-content"><p className="game-error" role="alert">This game could not be loaded. Check your connection, then <button type="button" className="game-button" onClick={() => window.location.reload()}>Reload the page</button></p></div> : this.props.children
   }
 }
-const twoPlayerGames: readonly GameId[] = ['bollywood', 'hangman', 'battleship']
+const twoPlayerGames: readonly GameId[] = ['bollywood', 'hangman', 'battleship', 'fourrow', 'dots']
 
 const games = {
   memory: { title: 'Matcha memory', subtitle: 'Find every pair. One sharp mind.', Component: Memory },
@@ -56,10 +56,16 @@ const games = {
   bollywood: { title: 'Whodunit', subtitle: 'Five categories. Forty candidates. One big reveal.', Component: Bollywood },
   hangman: { title: 'Hangman', subtitle: 'Your secret words. Their best guesses.', Component: Hangman },
   battleship: { title: 'Battleship', subtitle: 'Hide your fleet. Find theirs.', Component: Battleship },
+  bricks: { title: 'Demolition desk', subtitle: 'One ball. A wall that had it coming.', Component: Bricks },
+  aliens: { title: 'Overtime invasion', subtitle: 'Wave after wave. Not one of them booked.', Component: Aliens },
+  maze: { title: 'Crumb run', subtitle: 'Snacks in every corridor. Company in some.', Component: Maze },
+  fourrow: { title: 'Four-sight', subtitle: 'Drop a disc. Think one move further.', Component: FourRow },
+  dots: { title: 'Box office', subtitle: 'One line at a time. Claim every square.', Component: Dots },
   poker: { title: 'Poker night', subtitle: 'Play chips only. Real friends, one table.', Component: Poker },
 }
 
-function OpponentChoice({ onChoose }: { onChoose: (mode: Mode) => void }) {
+function OpponentChoice({ game, onChoose }: { game: GameId; onChoose: (mode: Mode) => void }) {
+  const dots = game === 'dots'
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => { title.current?.focus() }, [])
   return <div className="game-content">
@@ -67,11 +73,11 @@ function OpponentChoice({ onChoose }: { onChoose: (mode: Mode) => void }) {
     <div className="game-category-grid game-opponent-grid" role="group" aria-label="Opponent">
       <button type="button" className="game-category" aria-label="Play with a friend · pass & play" onClick={() => onChoose('duo')}>
         <i className="game-category-icon" aria-hidden="true">👥</i>
-        <strong>Play with a friend · pass &amp; play</strong><span>Two players share this screen and take turns. Your companion stays out of it.</span>
+        <strong>Play with a friend · pass &amp; play</strong><span>{dots ? '2 to 6' : 'Two'} players share this screen and take turns. Your companion stays out of it.</span>
       </button>
       <button type="button" className="game-category" aria-label="Play vs computer" onClick={() => onChoose('solo')}>
         <i className="game-category-icon" aria-hidden="true">🤖</i>
-        <strong>Play vs computer</strong><span>Play on your own against the computer. Your companion may cheer along.</span>
+        <strong>Play vs computer</strong><span>Play on your own against {dots ? 'up to three computers' : 'the computer'}. Your companion may cheer along.</span>
       </button>
       <button type="button" className="game-category" aria-label="Play online with friends" onClick={() => onChoose('online')}>
         <i className="game-category-icon" aria-hidden="true">🌐</i>
@@ -116,7 +122,7 @@ export function GamePanel({ game, bests, onRecord, onBack, onResult, onRestart, 
           onClick={() => { if (mayDiscard('Restart')) { active.current = false; setMode(null); onMode?.(null); onRestart?.(); setRun(v => v + 1) } }}>↻ Restart</button>}
       </div>
     </header>
-    {twoPlayerGames.includes(game) && !mode ? <OpponentChoice key={`choice-${run}`} onChoose={choose} /> :
+    {twoPlayerGames.includes(game) && !mode ? <OpponentChoice key={`choice-${run}`} game={game} onChoose={choose} /> :
       <LoadGuard key={`${game}-${run}`}><Suspense fallback={<div className="game-content" role="status"><p className="game-hint">Loading&hellip;</p></div>}>
         {/* Online rooms keep their own score and tell nobody: no results, records or activity. */}
         {online ? <OnlineGame game={online} bests={bests} onRecord={onRecord} onActive={onActive} onTurn={onTurn} onBackToChoice={onBackToChoice} /> :

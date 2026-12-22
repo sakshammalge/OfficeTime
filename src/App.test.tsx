@@ -95,7 +95,7 @@ it('completes at zero, persists completion, and does not replay the celebration 
   expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('00 hours 00 minutes 00 seconds remaining')
   expect(screen.getByRole('status', { name: 'Site notice' }).textContent).toContain('countdown is complete')
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).timer.completed).toBe(true)
-  expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(11)
+  expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(16)
   first.unmount()
   render(<App />)
   expect(screen.getByRole('heading', { name: 'You made it, adventurer.' })).toBeTruthy()
@@ -224,7 +224,7 @@ it('makes storage write failures visible while leaving the app usable', () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Quota exceeded') })
   render(<App />)
   expect(screen.getByRole('status', { name: 'Site notice' }).textContent).toContain('Changes cannot be saved')
-  expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(11)
+  expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(16)
 })
 
 it.each([['Hangman', 'hangman'], ['Battleship', 'battleship']])('opens %s without changing the saved countdown or existing records', (name, id) => {

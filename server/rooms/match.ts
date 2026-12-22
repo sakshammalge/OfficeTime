@@ -1,6 +1,6 @@
 import type { RoomErrorCode } from '../../src/games/online/protocol.ts'
 
-// What the three match engines share. They are pure: no timers, no sockets, and a refused move changes nothing.
+// What the match engines share. They are pure: no timers, no sockets, and a refused move changes nothing.
 export type Player = { seat: number; name: string }
 export type Move<S> = { ok: true; state: S } | { ok: false; code: RoomErrorCode; message: string }
 export const accept = <S>(state: S): Move<S> => ({ ok: true, state })

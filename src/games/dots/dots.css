@@ -1,0 +1,76 @@
+/* Dots & Boxes: the back of a notebook. */
+.dots-game { container-type: inline-size; }
+.dots-play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.dots-top, .dots-bottom { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dots-top .game-status { margin: 0; }
+.dots-stage { justify-self: center; width: 100%; min-width: 0; max-width: min(560px, max(300px, 100dvh - 290px)); }
+@container (min-width: 700px) {
+  .dots-play { grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto 1fr; column-gap: 20px; }
+  .dots-stage { grid-column: 1; grid-row: 1 / 3; }
+  .dots-top { grid-column: 2; grid-row: 1; }
+  .dots-bottom { grid-column: 2; grid-row: 2; }
+}
+
+.dots-setup { margin-top: 0; align-items: stretch; }
+.dots-setup > .game-button { align-self: flex-start; }
+.dots-names { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.game-duo-form .dots-names label { gap: 4px; min-width: 0; font-size: .78rem; }
+
+.dots-paper {
+  --rule: color-mix(in srgb, var(--text) 7%, transparent);
+  padding: 4px; border: 1px solid var(--border); border-radius: 6px 16px 14px 8px;
+  background: repeating-linear-gradient(to bottom, transparent 0 25px, var(--rule) 25px 26px), var(--bg);
+  box-shadow: 3px 4px 0 var(--border);
+}
+:root[data-theme='office'] .dots-paper {
+  background: repeating-linear-gradient(to right, transparent 0 17px, #5a86b82b 17px 18px),
+    repeating-linear-gradient(to bottom, transparent 0 17px, #5a86b82b 17px 18px), #fdfcf7;
+}
+.dots-board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.dots-dots circle { fill: var(--text); pointer-events: none; }
+.dots-hit { fill: transparent; }
+.dots-halo, .dots-stroke { fill: none; stroke-linecap: round; pointer-events: none; }
+.dots-stroke { stroke: var(--c, var(--turn)); stroke-width: 10; }
+.dots-halo { stroke: var(--c); stroke-width: 30; opacity: .4; }
+.is-open .dots-stroke { stroke: var(--muted); stroke-width: 3; opacity: .28; stroke-dasharray: .05 .075; }
+.is-open { cursor: pointer; }
+.is-off .is-open { cursor: default; }
+@media (hover: hover) {
+  .dots-board:not(.is-off) .is-open:hover .dots-stroke { stroke: var(--turn); stroke-width: 9; opacity: .65; stroke-dasharray: none; }
+}
+.dots-board .is-picked .dots-stroke { stroke: var(--turn); stroke-width: 11; opacity: .9; stroke-dasharray: .14 .09; }
+.game-panel .dots-line:focus { outline: none; }
+.dots-ring { fill: none; stroke: transparent; stroke-width: 34; stroke-linecap: round; pointer-events: none; }
+.dots-line:focus-visible .dots-ring { stroke: var(--accent); }
+.dots-line:focus-visible .dots-halo { opacity: 0; }
+.dots-line:focus-visible .dots-stroke { stroke-width: 16; }
+.dots-board .is-open:focus-visible .dots-stroke { stroke: var(--bg); stroke-width: 16; opacity: 1; stroke-dasharray: none; }
+.is-last .dots-stroke { stroke-dasharray: 1; animation: dots-draw .28s ease-out; }
+@keyframes dots-draw { from { stroke-dashoffset: 1; } }
+.dots-tint { fill: color-mix(in srgb, var(--c) 22%, transparent); }
+.dots-mark { fill: var(--c); }
+.dots-box { pointer-events: none; animation: dots-fill .35s ease-out; }
+@keyframes dots-fill { from { opacity: 0; } }
+.dots-confirm { margin: 2px 0 4px; text-align: center; font-size: .8rem; color: var(--text); }
+
+.dots-shape { width: 16px; height: 16px; flex: none; }
+.dots-players { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dots-players li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; column-gap: 6px;
+  min-width: 0; padding: 5px 8px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg);
+}
+.dots-players li.is-turn { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--bg)); }
+.dots-players li.is-left { border-style: dashed; color: var(--muted); }
+.dots-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
+.dots-players strong { grid-area: 1 / 2; justify-self: end; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.dots-players .dots-name { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.dots-players small { grid-column: 1 / -1; min-height: 15px; font-size: 11px; line-height: 15px; color: var(--muted); }
+.dots-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dots-ranking { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.dots-ranking li { display: grid; grid-template-columns: 62px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: .85rem; color: var(--text); }
+.dots-ranking li.is-first { border-color: var(--accent); background: var(--accent-soft); }
+.dots-tally { margin: 0; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.game-panel .dots-end:focus { outline: none; }
+.dots-end .game-result { margin: 0; padding: 14px; }
+.dots-sound { align-self: center; }
+.dots-bottom .game-howto, .dots-bottom .game-hint { margin: 0; }

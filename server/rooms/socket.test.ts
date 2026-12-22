@@ -183,6 +183,45 @@ describe('full games over real sockets', () => {
     await a.expectError('stale')
   })
 
+  it('plays four in a row to a line, then a rematch with the other player starting', async () => {
+    await boot()
+    let [a, b] = await pair('fourrow', {})
+    for (const [i, column] of [0, 1, 0, 1, 0, 1, 0].entries()) {
+      const p = i % 2 ? b : a
+      await p.when(() => p.board<'fourrow'>().turn === p.seat)
+      p.send({ type: 'drop', match: 1, seq: p.board<'fourrow'>().seq, column })
+      if (i === 3) { b = await resume(b) }
+    }
+    await b.when(v => v.phase === 'finished')
+    expect(b.view!.result).toEqual({ winners: [{ seat: a.seat, name: 'Ann' }], reason: 'played', leaver: null })
+    expect(b.board<'fourrow'>().line).toEqual([14, 21, 28, 35])
+    a.send({ type: 'ready' })
+    b.send({ type: 'ready' })
+    await a.when(v => v.match === 2)
+    expect(a.board<'fourrow'>()).toMatchObject({ first: b.seat, turn: b.seat, stage: 'playing' })
+    assertSecret(a.frames, { token: a.token, otherTokens: [b.token] })
+    assertSecret(b.frames, { token: b.token, otherTokens: [a.token] })
+  })
+
+  it('plays dots and boxes with three people until every box has an owner', async () => {
+    await boot()
+    const a = await open('dots', 'Ann', { size: 'small' })
+    let b = await open('dots', 'Bo', { size: 'small' }, a.code)
+    const c = await open('dots', 'Cy', { size: 'small' }, a.code)
+    a.send({ type: 'start' })
+    for (let edge = 0; edge < 24; edge++) {
+      const all = [a, b, c]
+      await Promise.all(all.map(p => p.when(v => v.board !== null && p.board<'dots'>().seq === edge)))
+      const mover = all[a.board<'dots'>().turn!]
+      mover.send({ type: 'line', match: 1, seq: edge, edge })
+      if (edge === 8) { await b.when(() => b.board<'dots'>().seq === 9); b = await resume(b) }
+    }
+    await Promise.all([a, b, c].map(p => p.when(v => v.phase === 'finished')))
+    expect(c.board<'dots'>().slots.reduce((sum, slot) => sum + slot.boxes, 0)).toBe(9)
+    expect(c.view!.result!.reason).toBe('played')
+    for (const p of [a, b, c]) assertSecret(p.frames, { token: p.token, otherTokens: [a, b, c].filter(o => o !== p).map(o => o.token) })
+  })
+
   it('shows a leaver nothing more, and the one who stays only the finished match', async () => {
     await boot()
     const [a, b] = await pair('battleship', {})

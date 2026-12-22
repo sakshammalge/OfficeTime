@@ -23,10 +23,25 @@ const games: { id: GameId; name: string; tag: string; description: string; recor
   { id: 'bollywood', name: 'Whodunit', tag: 'FIVE CATEGORIES, ONE MYSTERY', description: '40 candidates. Ask, eliminate, and guess.', record: '', unit: '' },
   { id: 'hangman', name: 'Hangman', tag: 'A WORD BETWEEN FRIENDS', description: 'Set a secret. Swap roles. Guess together.', record: '', unit: '' },
   { id: 'battleship', name: 'Battleship', tag: 'SMALL OCEAN, BIG RIVALRY', description: 'Place your fleet. Make every missile count.', record: '', unit: '' },
+  { id: 'bricks', name: 'Brick Breaker', tag: 'ONE MORE BOUNCE', description: 'Angle the paddle. Bring down the wall.', record: 'bricksScore', unit: 'pts' },
+  { id: 'aliens', name: 'Alien Waves', tag: 'HOLD THE LINE', description: 'Slide, fire, and see off every wave.', record: 'aliensScore', unit: 'pts' },
+  { id: 'maze', name: 'Maze Chase', tag: 'SNACKS AROUND EVERY CORNER', description: 'Gather the crumbs. Dodge the chasers.', record: 'mazeScore', unit: 'pts' },
+  { id: 'fourrow', name: 'Four in a Row', tag: 'DROP, BLOCK, CONNECT', description: 'Line up four before your rival does.', record: '', unit: '' },
+  { id: 'dots', name: 'Dots & Boxes', tag: 'A DOODLE DUEL', description: 'Draw a line. Claim the most boxes.', record: '', unit: '' },
   { id: 'poker', name: 'Poker', tag: 'ONE TABLE, ALL YOUR FRIENDS', description: 'Texas hold\u2019em for 2\u20138 players, with play chips only.', record: '', unit: '' },
 ]
 // The companion is hidden and told nothing while these are open (poker is always private: other people's seats are not mine to share).
-const privateGames: readonly GameId[] = ['bollywood', 'hangman', 'battleship', 'poker']
+const privateGames: readonly GameId[] = ['bollywood', 'hangman', 'battleship', 'fourrow', 'dots', 'poker']
+const PAIR = '1\u20132 PLAYERS \u00b7 VS COMPUTER OR PASS & PLAY \u00b7 '
+// Multiplayer cards say who can play; the rest show a record.
+const playerNotes: Partial<Record<GameId, string>> = {
+  bollywood: `${PAIR}OR ONLINE`,
+  hangman: `${PAIR}ONLINE FOR UP TO 8`,
+  battleship: `${PAIR}OR ONLINE`,
+  fourrow: `${PAIR}OR ONLINE`,
+  dots: '1\u20136 PLAYERS \u00b7 VS COMPUTER OR PASS & PLAY \u00b7 ONLINE FOR UP TO 6',
+  poker: '2\u20138 PLAYERS \u00b7 ONLINE \u00b7 PLAY CHIPS ONLY',
+}
 const themes: { id: Theme; symbol: string; name: string; label: string }[] = [
   { id: 'anime', symbol: '\u2726', name: 'Moonlit quest', label: 'Anime' },
   { id: 'heroes', symbol: '\u26a1', name: 'Hero hour', label: 'Heroes' },
@@ -106,6 +121,12 @@ function App() {
   const privateGame = !!activeGame && privateGames.includes(activeGame) && !soloMode
   // Summed across the unlabelled record and each difficulty.
   const tttTotal = (kind: 'Wins' | 'Draws' | 'Losses') => ['', 'Easy', 'Clever'].reduce((sum, level) => sum + (saved.bests[`ttt${kind}${level}`] ?? 0), 0)
+  function cardNote({ id, record, unit }: typeof games[number]) {
+    if (playerNotes[id]) return playerNotes[id]
+    if (id === 'tictactoe') return `${tttTotal('Wins')}W \u00b7 ${tttTotal('Draws')}D \u00b7 ${tttTotal('Losses')}L`
+    const best = saved.bests[record]
+    return best === undefined ? 'A fresh personal best awaits' : `PERSONAL BEST \u00b7 ${Math.round(best)} ${unit}`
+  }
 
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.hidden)
@@ -317,7 +338,7 @@ function App() {
             activity.setSuppressed(mode !== 'solo')
           }} onMoment={activeGame === 'tictactoe' || activeGame === 'bollywood' ? next => setMoment({ id: ++momentCount.current, moment: next }) : undefined} /> : <div className="game-grid">{games.map((game, index) => <button key={game.id} className={`game-card card-${game.id}`} onClick={() => launchGame(game.id)} aria-label={`Play ${game.name}`}>
             <div className="card-art"><span className="card-index">{String(index + 1).padStart(2, '0')}</span><GameArt kind={game.id}/><span className="play-orb" aria-hidden="true">{'\u2197'}</span></div>
-            <div className="card-info"><span className="card-tag">{game.tag}</span><h3>{game.name}</h3><p>{game.description}</p><div className="card-bottom"><span>{['bollywood', 'hangman', 'battleship'].includes(game.id) ? `1\u20132 PLAYERS \u00b7 VS COMPUTER OR PASS & PLAY \u00b7 ${game.id === 'hangman' ? 'ONLINE FOR UP TO 8' : 'OR ONLINE'}` : game.id === 'poker' ? '2\u20138 PLAYERS \u00b7 ONLINE \u00b7 PLAY CHIPS ONLY' : game.id === 'tictactoe' ? `${tttTotal('Wins')}W \u00b7 ${tttTotal('Draws')}D \u00b7 ${tttTotal('Losses')}L` : saved.bests[game.record] === undefined ? 'A fresh personal best awaits' : `PERSONAL BEST \u00b7 ${Math.round(saved.bests[game.record])} ${game.unit}`}</span><strong>Play <span aria-hidden="true">{'\u2192'}</span></strong></div></div>
+            <div className="card-info"><span className="card-tag">{game.tag}</span><h3>{game.name}</h3><p>{game.description}</p><div className="card-bottom"><span>{cardNote(game)}</span><strong>Play <span aria-hidden="true">{'\u2192'}</span></strong></div></div>
           </button>)}</div>}
         </section>
         <div className="gentle-note"><span aria-hidden="true">{'\u2727'}</span><p>A little downtime is still your time. Make it a good one.</p><span aria-hidden="true">{'\u2727'}</span></div>
