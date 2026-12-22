@@ -1,7 +1,7 @@
 import { companionConfig as config } from '../../companion.config.ts'
 import type { GameOutcome, PublicGame, TimerStage } from './dialogue.ts'
 
-export const soloGames = ['memory', 'snake', '2048', 'reaction', 'typing', 'tictactoe'] as const
+export const soloGames = ['memory', 'snake', '2048', 'reaction', 'typing', 'tictactoe', 'bricks', 'aliens', 'maze'] as const
 export type SoloGame = typeof soloGames[number]
 export const interfaceActions = [
   'site-opened', 'navigation', 'theme-changed', 'sound-toggled', 'countdown-set', 'countdown-cleared',
@@ -10,7 +10,7 @@ export const interfaceActions = [
   'reactions-muted', 'reactions-unmuted', 'chat-cleared', 'connection-checked', 'chat-sent', 'reaction-dismissed',
 ] as const
 export const gameActions = ['start', 'move', 'match', 'mismatch', 'food', 'pause', 'resume', 'false-start', 'typed', 'practice-only'] as const
-export const metricNames = ['score', 'moves', 'pairs', 'length', 'highestTile', 'reactionMs', 'typed', 'accuracy', 'filled'] as const
+export const metricNames = ['score', 'moves', 'pairs', 'length', 'highestTile', 'reactionMs', 'typed', 'accuracy', 'filled', 'level', 'lives'] as const
 export type GameActivity = {
   kind: 'game'
   game: SoloGame

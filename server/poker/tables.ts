@@ -32,6 +32,10 @@ export type TableManager = {
   resume(ip: string, code: string, token: string, sink: Sink): EnterResult
   close(reason: string, code?: number): void
   tableCount(): number
+  /** For the code-only lookup, which shares the wrong-code budget with join and resume. */
+  hasTable(code: string): boolean
+  throttled(ip: string): boolean
+  miss(ip: string): void
   /** Server-side truth for tests and diagnostics; never send it to a client. */
   debugState(code: string): TableState | null
 }
@@ -452,6 +456,9 @@ export function createTableManager(options: ManagerOptions = {}): TableManager {
       for (const t of [...tables.values()]) closeTable(t, reason, code)
     },
     tableCount: () => tables.size,
+    hasTable: code => tables.has(code),
+    throttled: ip => guesses.throttled(ip),
+    miss: ip => guesses.fail(ip),
     debugState: code => tables.get(code)?.state ?? null,
   }
 }

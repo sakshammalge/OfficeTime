@@ -1,0 +1,62 @@
+/* The play table: name cards like desk paperwork and the plastic Four in a Row toy. */
+[data-theme='office'] .stage { padding-top: var(--space-2); }
+/* Four in a Row keeps its line under the toy, with the cards beside it. */
+[data-theme='office'] .stage.fr-game { padding-top: var(--space-5); grid-template-areas: 'left board right' 'footer board slot' 'footer status slot'; grid-template-rows: auto 1fr auto; }
+[data-theme='office'] .fr-game > .stage-right { grid-row-end: auto; }
+[data-theme='office'] .fr-game > .stage-status { justify-self: center; align-self: start; width: 100%; max-width: 420px; }
+@media (min-width: 1200px) { [data-theme='office'] .fr-game > :is(.stage-left, .stage-right) { margin-top: clamp(0px, calc(100dvh - 780px), 112px); } }
+[data-theme='office'] .stage-status .game-status { display: flex; align-items: center; justify-content: center; }
+[data-theme='office'] .player-card { border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 10px 20px #2b201424; }
+[data-theme='office'] .player-card.is-turn { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 14px 26px #2b201433; }
+[data-theme='office'] .stat-card { background: #fff; border-radius: 3px; box-shadow: var(--paper-shadow); }
+[data-theme='office'] .stat-card-value { font-variant-numeric: lining-nums tabular-nums; }
+[data-theme='office'] .stage-footer > p { align-self: center; padding: 4px 10px; border-radius: 3px; background: #fff; font-size: var(--t-s); }
+@media (min-width: 901px) {
+  [data-theme='office'] .stage .player-card { flex-direction: column; justify-content: center; gap: 12px; padding: 24px 20px; text-align: center; }
+  [data-theme='office'] .stage .player-card-token { width: 72px; height: 72px; }
+  [data-theme='office'] .stage .player-card-text { flex: none; width: 100%; }
+  [data-theme='office'] .stage .player-card-name { font-size: 28px; }
+  [data-theme='office'] .stage .player-card-wins { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  [data-theme='office'] .stage .player-card-wins b { display: block; font-family: var(--font-display); font-size: 54px; line-height: 1.05; font-variant-numeric: lining-nums; }
+  [data-theme='office'] .stage .player-card-art { display: flex; justify-content: center; }
+}
+@media (max-width: 900px) {
+  [data-theme='office'] .stage.fr-game { padding-top: var(--space-3); grid-template-areas: 'left right' 'status status' 'board board' 'footer footer' 'slot slot'; grid-template-rows: none; }
+  [data-theme='office'] .stage .player-card { flex-wrap: nowrap; }
+  [data-theme='office'] .stage .player-card-wins { display: flex; align-items: baseline; gap: 4px; }
+  [data-theme='office'] .retro-game .stat-card { min-width: 0; padding: 6px 8px; }
+  [data-theme='office'] .retro-game .stat-card-label { font-size: var(--t-xs); line-height: 1.25; overflow-wrap: break-word; }
+  [data-theme='office'] .retro-game .stat-card-value { font-size: var(--t-l); }
+}
+
+/* Short desktop windows: the name cards close up so the table needs no scrolling. */
+@media (min-width: 901px) and (max-height: 840px) {
+  [data-theme='office'] .stage .player-card { gap: 4px; padding-block: 10px; }
+  [data-theme='office'] .stage .player-card-token { width: 48px; height: 48px; }
+  [data-theme='office'] .stage .player-card-name { font-size: 22px; }
+  [data-theme='office'] .stage .player-card-wins { margin-top: 4px; padding-top: 4px; }
+  [data-theme='office'] .stage .player-card-wins b { font-size: 32px; }
+}
+
+/* Four in a Row, the desk toy */
+[data-theme='office'] .stage.fr-game { --board-h: max(280px, calc(100dvh - var(--bar-h, 64px) - 260px)); column-gap: var(--space-6); }
+[data-theme='office'] :is(.fr-rack, .fr-mini) { background: linear-gradient(100deg, #3f7db4, #2f6da3 40%, #1f4f7c); box-shadow: inset 0 4px 0 #7fb0d8, inset 0 -6px 0 #173f66, 8px 10px 0 #2b20142b; }
+[data-theme='office'] .fr-rack { border-radius: 14px; }
+[data-theme='office'] .stage .fr-rack { margin: 12cqw 0 30px; }
+[data-theme='office'] .stage-board { container-type: inline-size; }
+[data-theme='office'] .stage .fr-rack { margin-top: calc(var(--board-w) * .13); }
+[data-theme='office'] .stage .fr-rack::before, [data-theme='office'] .stage .fr-rack::after { content: ''; position: absolute; top: 100%; width: 13%; height: 24px; background: #1b466e; clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%); }
+[data-theme='office'] .stage .fr-rack::before { left: 7%; }
+[data-theme='office'] .stage .fr-rack::after { right: 7%; }
+[data-theme='office'] .fr-cell::before { background: #e8e5de; box-shadow: inset 0 4px 0 #cfdbe6, 0 0 0 3px #19456d, 0 4px 0 2px #6ba0cc; }
+[data-theme='office'] .fr-rack .fr-column, [data-theme='office'] .game-panel .fr-rack .fr-column { border-radius: 999px; }
+[data-theme='office'] .game-panel .fr-rack .fr-column:not([aria-disabled='true']):is(:hover, :focus-visible) { background: #ffffff33; }
+[data-theme='office'] .game-panel .fr-rack .fr-column:focus-visible { outline: 3px solid #f6d860; outline-offset: -2px; }
+/* The disc about to drop waits above the rack. */
+[data-theme='office'] .fr-ghost .fr-disc { opacity: 1; transform: translateY(calc(var(--row) * -116% - 138%)); }
+[data-theme='office'] .fr-decided .fr-cell:not(.is-won) .fr-disc { opacity: .55; }
+[data-theme='office'] .fr-cell.is-won::after { border-color: #fff; box-shadow: 0 0 0 2px var(--text); }
+[data-theme='office'] .fr-cell.is-last:not(.is-won)::after { border-color: #fff; }
+[data-theme='office'] .fr-mini { box-shadow: inset 0 2px 0 #7fb0d8, 4px 5px 0 #2b20142b; }
+[data-theme='office'] .fr-mini .fr-cell::before { box-shadow: 0 0 0 1px #19456d; }
+[data-theme='office'] .fr-mini .fr-cell.is-won::after { border-width: 2px; box-shadow: 0 0 0 1px var(--text); }

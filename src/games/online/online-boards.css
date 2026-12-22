@@ -1,32 +1,46 @@
 /* Only what online rooms add to the game boards. */
 .room-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.room-progress { display: grid; gap: 6px; max-width: 520px; margin: 14px auto; padding: 0; list-style: none; }
-.room-progress li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: .85rem; }
+.room-progress { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.room-progress li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface); font-size: var(--t-s); }
 .room-progress span { color: var(--muted); }
-.room-skip { justify-content: center; align-items: center; }
+.room-skip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .room-reveal { text-align: center; }
-.room-word { margin: 12px 0; font: 800 clamp(1.4rem, 6vw, 2.2rem)/1.3 monospace; letter-spacing: .08em; overflow-wrap: anywhere; white-space: pre-wrap; }
+.room-word { margin: 4px 0; font: 800 clamp(1.4rem, 6vw, 2.2rem)/1.3 var(--font-display); letter-spacing: .08em; overflow-wrap: anywhere; white-space: pre-wrap; }
 .room-recap-by { display: block; }
-.room-turn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; margin: 8px 0; }
-.room-turn:empty { display: none; }
-.room-secret { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 14px 5px 5px; border: 1px solid var(--accent); border-radius: 999px; font-size: .75rem; color: var(--muted); }
-.room-secret .game-star-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; font-size: 13px; }
-.room-secret strong { display: block; color: var(--text); font-size: .85rem; overflow-wrap: anywhere; }
-.room-question { margin: 8px 0; text-align: center; font-size: clamp(1.1rem, 4vw, 1.5rem); font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
-.room-answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.room-answers .game-button { min-width: 90px; min-height: 56px; font-size: 1.05rem; }
-.game-duo-form.room-ask { margin-block: 10px; gap: 10px; }
-.room-ideas { width: 100%; font-size: .85rem; }
-.room-ideas summary { cursor: pointer; color: var(--muted); }
-.room-ideas div { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; margin-top: 8px; padding: 2px; overflow-y: auto; }
-.room-ideas .game-button { min-height: 36px; padding: 6px 10px; font-size: .75rem; text-align: left; }
-.game-bollywood-turn + .game-status { margin-top: 8px; }
-/* Up to nine figures here, so they wrap even where pass & play keeps its three on one line. */
-.game-duo .game-metrics.room-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr)); }
-.game-duo .room-scores .game-metric strong { white-space: nowrap; }
-/* The pass & play layout spaces these with its own columns; here they are plain blocks. */
-.room-wd .game-bollywood-grid, .room-wd .wd-reveals { margin-top: 10px; }
-@media (max-width: 560px) {
-  .room-answers { flex-wrap: nowrap; width: 100%; gap: 8px; }
-  .room-answers .game-button { flex: 1 1 0; min-width: 0; padding-inline: 4px; }
+.or-scores { display: flex; flex-direction: column; gap: var(--space-3); }
+.stage .or-scores .player-card { flex-wrap: nowrap; height: auto; }
+.or-hm-card { align-items: center; text-align: center; box-sizing: border-box; }
+.or-hm-card > * { margin: 0; }
+.or-hm-card .game-duo-form { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; margin: 0; }
+.or-hm-final, .room-wd-final { display: flex; flex-direction: column; gap: var(--space-4); }
+.or-hm-final .or-scores { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+
+.room-wd .wd-side { overflow-y: auto; }
+.room-turn { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.room-secret { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 14px 5px 5px; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius-m); font-size: 13px; color: var(--muted); }
+.room-secret .game-star-avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; font-size: 13px; }
+.room-secret img { width: 100%; height: 100%; object-fit: cover; }
+.room-secret strong { display: block; color: var(--text); font-size: var(--t-s); overflow-wrap: anywhere; }
+.room-question { margin: 4px 0; text-align: center; font-size: var(--t-l); font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
+.room-answers { display: flex; gap: 8px; }
+.room-answers > * { flex: 1 1 0; min-width: 0; min-height: 52px; padding-inline: 4px; }
+.room-ask { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.room-ask > p { margin: 0; text-align: right; font-size: 13px; color: var(--muted); }
+.room-ideas summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; font-size: var(--t-s); color: var(--muted); }
+.room-ideas div { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; padding: 2px; overflow-y: auto; }
+.game-panel .room-ideas button { min-height: 44px; padding: 6px 12px; font: 600 var(--t-s) var(--font-body); text-align: left; color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-s); cursor: pointer; }
+.room-wd .game-bollywood-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
+@media (max-width: 900px) {
+  .stage.or-hm { grid-template-areas: 'status status' 'left left' 'board board' 'right right' 'footer footer' 'slot slot'; }
+  .stage.or-hm .stage-left { grid-area: left; }
+  .stage.or-hm .stage-right { grid-area: right; }
+  .or-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); }
 }
+/* A crowd: one short row each, so eight still fit beside the board. */
+html[data-theme] .stage .or-scores.is-crowd .player-card { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 0; padding: 4px 10px; text-align: left; }
+html[data-theme] .stage .or-scores.is-crowd .player-card-token { flex: none; width: 28px; height: 28px; margin: 0; }
+html[data-theme] .stage .or-scores.is-crowd .player-card-text { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; min-width: 0; }
+html[data-theme] .stage .or-scores.is-crowd .player-card-name { font-size: 16px; }
+html[data-theme] .stage .or-scores.is-crowd .player-card-detail { display: none; }
+html[data-theme] .stage .or-scores.is-crowd .player-card-wins { min-height: 0; margin: 0; padding: 0; border: 0; font-size: 14px; }
+html[data-theme] .stage .or-scores.is-crowd .player-card::before { display: none; }

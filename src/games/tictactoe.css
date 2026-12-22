@@ -1,0 +1,50 @@
+/* Nine squares. Indigo night panel by default, comic panels for heroes, a ruled notepad for the sitcom. */
+.ttt-board { --x: var(--token-0); --o: var(--token-1); position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); aspect-ratio: 1; gap: 2.6%; box-sizing: border-box; margin: 0 auto; padding: 2.6%; background: var(--board-frame); border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+.stage .ttt-board { width: min(100%, var(--board-w), 760px); max-width: none; }
+.game-panel .ttt-board .ttt-cell, .ttt-mini .ttt-cell { position: relative; display: block; min-width: 0; aspect-ratio: 1; padding: 0; background: var(--board-hole); border: 2px solid transparent; border-radius: 16px; transform: none; filter: none; }
+.game-panel .ttt-board .ttt-cell:hover:not(:disabled) { transform: none; filter: none; border-color: var(--x); }
+.game-panel .ttt-board .ttt-cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.game-panel .ttt-board .ttt-cell:disabled { opacity: 1; cursor: default; }
+.ttt-mark { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ttt-mark path { vector-effect: none; }
+.ttt-edge { stroke: transparent; stroke-width: 17; }
+.ttt-ink { stroke-width: 11; }
+.ttt-x .ttt-ink { stroke: var(--x); }
+.ttt-o .ttt-ink { stroke: var(--o); }
+.ttt-cell > .ttt-mark { position: absolute; inset: 4%; width: 92%; height: 92%; }
+.ttt-cell > .ttt-mark path { stroke-dasharray: 1; animation: ttt-draw .25s ease-out both; }
+@keyframes ttt-draw { from { stroke-dashoffset: 1; } }
+.ttt-ghost { position: absolute; inset: 4%; opacity: 0; pointer-events: none; }
+.ttt-cell:focus-visible .ttt-ghost { opacity: .3; }
+@media (hover: hover) { .ttt-cell:not(:disabled):hover .ttt-ghost { opacity: .3; } }
+.player-card-token > .ttt-mark { --x: var(--token-0); --o: var(--token-1); }
+.ttt-cell.is-won { border-color: var(--accent) !important; }
+.skill-ttt-line { position: absolute; inset: 2.6%; width: 94.8%; height: 94.8%; pointer-events: none; fill: none; stroke: #fff6d6; stroke-width: 7; stroke-linecap: round; }
+.skill-ttt-line line { stroke-dasharray: 1; animation: ttt-draw .35s .2s ease-out both; }
+.ttt-mini { width: min(100%, 240px); gap: 6px; padding: 6px; border-radius: var(--radius-m); }
+.ttt-mini .ttt-cell { border-radius: 8px; }
+.setup-screen .ttt-mini { width: min(100%, 320px); }
+
+[data-theme='anime'] .ttt-board { border: 2px solid #ffd58a99; }
+[data-theme='anime'] .ttt-cell > .ttt-mark { filter: drop-shadow(0 0 7px #ffffff55); }
+
+[data-theme='heroes'] .ttt-board { background: #0d1220; border-radius: 6px; gap: 6px; padding: 6px; box-shadow: 8px 8px 0 #0006; }
+[data-theme='heroes'] .game-panel .ttt-board .ttt-cell, [data-theme='heroes'] .ttt-mini .ttt-cell { background: radial-gradient(circle at 2px 2px, #e8c25c59 1.6px, transparent 2px) 0 0 / 10px 10px, #fdf3d8; border-radius: 2px; }
+[data-theme='heroes'] .ttt-mark { --o: #f5b301; }
+[data-theme='heroes'] .ttt-edge { stroke: #0d1220; }
+[data-theme='heroes'] .skill-ttt-line { stroke: #1e5fd0; stroke-width: 10; }
+
+[data-theme='office'] .ttt-board { gap: 0; background: repeating-linear-gradient(to bottom, transparent 0 25px, #5a86b833 25px 26px), #fdfcf7; border-radius: 4px; box-shadow: 0 2px 3px #0002, 0 16px 30px #3d27152e; padding: 5%; }
+[data-theme='office'] .game-panel .ttt-board .ttt-cell, [data-theme='office'] .ttt-mini .ttt-cell { background: none; border-radius: 0; border: 0 solid #22303c; }
+[data-theme='office'] .ttt-board .ttt-cell:nth-child(3n + 2), [data-theme='office'] .ttt-board .ttt-cell:nth-child(3n + 3) { border-left-width: 3px; }
+[data-theme='office'] .ttt-board .ttt-cell:nth-child(n + 4):nth-child(-n + 9) { border-top-width: 3px; }
+[data-theme='office'] .game-panel .ttt-board .ttt-cell:hover:not(:disabled) { background: #245a8d14; border-color: #22303c; }
+[data-theme='office'] .ttt-cell.is-won { background: #f5d76e66 !important; }
+[data-theme='office'] .ttt-mark { --x: #245a8d; --o: #b9382c; }
+[data-theme='office'] .ttt-ink { stroke-width: 8; }
+[data-theme='office'] .skill-ttt-line { stroke: #22303c; stroke-width: 6; inset: 5%; width: 90%; height: 90%; }
+
+@media (prefers-reduced-motion: reduce) { .ttt-cell > .ttt-mark path, .skill-ttt-line line { animation: none; } }
+
+/* The score stays on one line in the narrow card. */
+:root[data-theme] .ttt-game .stage-footer .stat-card-value { font-size: var(--t-l); white-space: nowrap; }

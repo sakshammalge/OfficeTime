@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as battleship from './battleship.ts'
+import * as dots from './dots.ts'
+import * as fourrow from './fourrow.ts'
 import * as hangman from './hangman.ts'
 import * as whodunit from './whodunit.ts'
 import type { Move } from './match.ts'
@@ -190,5 +192,80 @@ describe('whodunit', () => {
     expect(whodunit.viewFor(wrong, 0).secrets).toEqual([{ seat: 0, candidate: 'Rekha' }, { seat: 1, candidate: 'Kajol' }])
     expect(code(apply(wrong, 1, { type: 'ask', question: 'Hm?' }))).toBe('illegalAction')
     expect(whodunit.leave(picked(), 1)).toMatchObject({ stage: 'over', winners: [0] })
+  })
+})
+
+describe('four in a row', () => {
+  const drop = (s: fourrow.FourRowState, seat: number, column: number, seq = s.seq) => fourrow.apply(s, seat, { type: 'drop', match: 1, seq, column })
+
+  it('takes turns, refuses bad drops without changing anything and ends on four', () => {
+    let s = fourrow.create([2, 5], 5)
+    expect(code(drop(s, 2, 0))).toBe('notYourTurn')
+    expect(code(drop(s, 5, 0, 1))).toBe('stale')
+    expect(code(fourrow.apply(s, 5, { type: 'fire', match: 1, seq: 0, cell: 1 }))).toBe('illegalAction')
+    for (let i = 0; i < 6; i++) s = ok(drop(s, i % 2 ? 2 : 5, 6))
+    expect(code(drop(s, 5, 6))).toBe('illegalAction')
+    for (const column of [0, 0, 1, 1, 2, 2, 3]) s = ok(drop(s, s.turn!, column))
+    expect(s).toMatchObject({ stage: 'over', turn: null, winners: [5], line: [35, 36, 37, 38] })
+    const view = fourrow.viewFor(s)
+    expect(view).toMatchObject({ first: 5, last: 38 })
+    expect([view.cells[35], view.cells[28]]).toEqual([5, 2])
+    expect(code(drop(s, 2, 4))).toBe('illegalAction')
+    expect(fourrow.leave(s, 5)).toBe(s)
+  })
+
+  it('shares a full board and gives a forfeit to the one who stays', () => {
+    let s = fourrow.create([0, 1], 0)
+    for (const column of [0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 4, 5, 4, 5, 5, 4, 5, 4, 4, 5, 4, 5, 6, 6, 6, 6, 6, 6]) s = ok(drop(s, s.turn!, column))
+    expect(s).toMatchObject({ stage: 'over', winners: [0, 1], line: [] })
+    expect(fourrow.leave(fourrow.create([0, 1], 0), 0)).toMatchObject({ stage: 'over', turn: null, winners: [1] })
+  })
+})
+
+describe('dots and boxes', () => {
+  const players = [{ seat: 0, name: 'Ann' }, { seat: 1, name: 'Bo' }, { seat: 3, name: 'Cy' }]
+  const line = (s: dots.DotsMatch, seat: number, edge: number, seq = s.seq) => dots.apply(s, seat, { type: 'line', match: 1, seq, edge })
+  const current = (s: dots.DotsMatch) => s.slots[s.board.turn].seat!
+  const fill = (s: dots.DotsMatch) => {
+    for (let edge = 0; edge < s.board.edges.length; edge++) if (s.board.edges[edge] === null) s = ok(line(s, current(s), edge))
+    return s
+  }
+
+  it('refuses watchers, stale and out-of-turn lines and names the most boxes, ties included', () => {
+    let s = dots.create(players, 'small', 1)
+    expect(code(line(s, 0, 0))).toBe('notYourTurn')
+    expect(code(line(s, 7, 0))).toBe('illegalAction')
+    expect(code(line(s, 1, 0, 9))).toBe('stale')
+    s = ok(line(s, 1, 0))
+    expect(code(line(s, 3, 0))).toBe('illegalAction')
+    s = fill(s)
+    const view = dots.viewFor(s)
+    expect(view.boxes.every(owner => owner !== null)).toBe(true)
+    const best = Math.max(...view.slots.map(slot => slot.boxes))
+    expect(s.winners).toEqual(view.slots.filter(slot => slot.boxes === best).map(slot => slot.seat))
+    expect(view).toMatchObject({ stage: 'over', turn: null })
+  })
+
+  it('keeps a leaver\u2019s boxes, passes their turn and ends with one player left', () => {
+    let s = dots.create(players, 'small', 0)
+    for (const edge of [0, 3, 12]) s = ok(line(s, current(s), edge))
+    s = ok(line(s, 0, 13)) // Ann closes a box
+    s = dots.leave(s, 0)
+    expect(dots.viewFor(s)).toMatchObject({ stage: 'playing', turn: 1, slots: [{ seat: null, name: 'Ann', boxes: 1 }, { seat: 1 }, { seat: 3 }] })
+    expect(dots.leave(s, 9)).toBe(s)
+    s = dots.leave(s, 3)
+    expect(s).toMatchObject({ stage: 'over', winners: [1] })
+    expect(dots.viewFor(s).boxes[0]).toBe(0)
+  })
+
+  it('never hands the win to someone who has left', () => {
+    let s = dots.create(players.slice(0, 2), 'small', 0)
+    s = fill(s)
+    const after = dots.leave(s, s.winners![0])
+    expect(after.slots.filter(slot => slot.seat === null)).toHaveLength(1)
+    let t = dots.create(players, 'small', 0)
+    for (const edge of [0, 3, 12, 13]) t = ok(line(t, current(t), edge))
+    const boxOwner = t.slots[t.board.boxes[0]!].seat!
+    expect(fill(dots.leave(t, boxOwner)).winners).not.toContain(boxOwner)
   })
 })

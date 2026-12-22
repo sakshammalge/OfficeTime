@@ -1,3 +1,6 @@
+import { isGameId } from '../games/ids.ts'
+import type { GameId } from '../games/ids.ts'
+
 export type Theme = 'anime' | 'heroes' | 'office'
 export type Timer = { id: string; start: number; deadline: number; completed: boolean }
 export type SavedState = {
@@ -6,6 +9,7 @@ export type SavedState = {
   sound: boolean
   timer: Timer | null
   bests: Record<string, number>
+  recent?: GameId[] // the last three games opened, newest first
 }
 
 export const STORAGE_KEY = 'office-sidequests:v1'
@@ -33,9 +37,12 @@ export function parseState(value: unknown, now: number): SavedState {
     throw new Error('The saved countdown is invalid.')
   }
   const validatedTimer = timer as Timer | null
+  // A convenience only: anything odd is dropped rather than losing the rest of the save.
+  const recent = Array.isArray(value.recent) ? [...new Set(value.recent.filter(isGameId))].slice(0, 3) : []
   return {
     version: 1, theme: value.theme as Theme, sound: value.sound,
     bests: value.bests as Record<string, number>,
+    ...recent.length && { recent },
     timer: validatedTimer ? { ...validatedTimer, completed: validatedTimer.completed || validatedTimer.deadline <= now } : null,
   }
 }
@@ -112,3 +119,5 @@ export function dailyThought(now: number): string {
   const hash = [...key].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 0)
   return thoughts[hash % thoughts.length]
 }
+
+export const withRecent = (recent: readonly GameId[] = [], game: GameId): GameId[] => [game, ...recent.filter(id => id !== game)].slice(0, 3)

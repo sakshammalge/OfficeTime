@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, type ReactNode, type RefObject } from 'react'
 import type { RoomGameMessage, RoomView } from './protocol'
 
 export type BoardProps<View> = {
@@ -7,6 +7,8 @@ export type BoardProps<View> = {
   busy: boolean // an answer is pending
   live: boolean // false while reconnecting
   send: (message: RoomGameMessage) => boolean
+  notes?: ReactNode // connection trouble, above the turn
+  tools?: ReactNode // room code, copy and leave, below the board
 }
 
 // Someone who left may already be off the player list.

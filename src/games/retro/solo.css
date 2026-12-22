@@ -1,0 +1,84 @@
+/* One-player layout on the shared stage: the status line over the board at every width, numbers on the left, actions on the right.
+   On a phone: a row of numbers, the choices, the status, the board and big controls. */
+/* The extra root selector keeps these areas above a theme's own two-player stage rules. */
+.stage.solo, :root[data-theme] .stage.solo { grid-template-rows: auto auto auto 1fr; grid-template-areas: '. status .' 'left board footer' 'left board right' 'left board slot'; row-gap: var(--space-3); }
+.solo .stage-status { display: flex; align-items: center; justify-content: center; min-height: 52px; }
+.solo-cell, .solo-hero { display: flex; flex-direction: column; min-width: 0; }
+.solo-cell > .stat-card, .solo-hero > .stat-card { flex: 1; }
+@media (min-width: 901px) {
+  .stage.solo, :root[data-theme] .stage.solo { --board-h: max(300px, calc(100dvh - var(--bar-h, 64px) - 120px)); }
+}
+.stage.solo .stage-right { grid-row-end: auto; }
+.solo .stage-right:empty { display: none; }
+.solo .stat-card { gap: 2px; }
+.solo .stat-card-value { line-height: 1.15; }
+.solo .stage-left > .solo-hero .stat-card-value { font-size: clamp(40px, 4vw, 56px); }
+.solo .stage-footer > .ui-button { width: 100%; }
+.solo-keys { display: grid; gap: var(--space-2); margin: 0; font-size: var(--t-s); color: var(--muted); }
+.solo-keys > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.solo-keys dt { display: flex; gap: 4px; }
+.solo-keys dd { margin: 0; }
+[data-theme='office'] .solo-keys { padding: var(--space-3); border-radius: 2px; background: #f6d860; box-shadow: var(--paper-shadow); color: #2b2014; }
+[data-theme='office'] .solo-keys kbd { color: #2b2014; background: #fff; border-color: #b9962c; }
+.solo-keys kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; font: 700 var(--t-xs) var(--font-body); color: var(--text); background: var(--raised); border: 1px solid var(--border); border-bottom-width: 3px; border-radius: 7px; }
+.solo .solo-segmented { display: flex; flex-direction: column; gap: var(--space-2); }
+.solo-segmented .ui-segmented-options, .solo-end .ui-segmented-options { width: 100%; }
+.solo-segmented .ui-segmented-options > button, .solo-end .ui-segmented-options > button { flex: 1; }
+.solo-end { display: contents; }
+
+.dpad { display: grid; grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 52px); gap: 6px; justify-content: center; }
+.dpad .ui-button { padding: 0; min-width: 0; min-height: 0; touch-action: manipulation; }
+.dpad-up { grid-area: 1 / 2; } .dpad-left { grid-area: 2 / 1; } .dpad-down { grid-area: 2 / 2; } .dpad-right { grid-area: 2 / 3; }
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
+  .solo .dpad { display: none; }
+}
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+  .solo-keys { display: none; }
+}
+
+@media (max-width: 900px) {
+  .stage.solo, :root[data-theme] .stage.solo { --board-h: max(280px, calc(100dvh - var(--bar-h, 56px) - 250px - var(--reserve, 0px))); grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'left' 'right' 'status' 'board' 'footer' 'slot'; gap: var(--space-2); }
+  .solo .stage-left { flex-direction: row; gap: var(--space-2); }
+  .solo .stage-left > * { flex: 1 1 0; min-width: 0; }
+  .solo .stage-left .stat-card { min-width: 0; padding: 6px 8px; justify-content: space-between; }
+  .solo .stage-left .stat-card-label { font-size: var(--t-xs); white-space: nowrap; }
+  .solo .stage-left > * .stat-card-value, .solo .stage-left > .stat-card > .stat-card-value { font-size: 20px; }
+  .solo .stage-left .stat-card-detail { display: none; }
+  .solo .stage-left > .solo-hero .stat-card-value { font-size: 24px; }
+  .solo .stage-status { min-height: 44px; }
+  .solo .stage-status .game-status { padding: 4px 10px; font-size: var(--t-s); line-height: 1.35; }
+  .solo .stage-footer { align-items: center; }
+  .solo .stage-footer > .ui-button { width: auto; min-width: 140px; }
+}
+
+/* The controls open the right-hand column here, so they take the drop that clears the pinboard. */
+@media (min-width: 1200px) {
+  :root[data-theme='office'] .stage.solo > .stage-footer { margin-top: clamp(0px, calc(100dvh - 780px), 112px); }
+  :root[data-theme='office'] .stage.solo > .stage-right { margin-top: 0; }
+  :root[data-theme='office'] .stage.solo:has(> .stage-footer:empty) > .stage-right { margin-top: clamp(0px, calc(100dvh - 720px), 112px); }
+}
+.solo .solo-segmented .ui-segmented-options > button { padding-inline: 4px; }
+.solo-segmented .ui-segmented-options > button { white-space: nowrap; }
+.solo-end .ui-segmented { min-width: min(100%, 250px); }
+
+/* The anime frame paints every footer button dark; the one primary keeps its own colours. */
+:root[data-theme='anime'] .stage.solo .stage-footer .ui-button.ui-button-primary { background: linear-gradient(180deg, #ffb4d4, #ff8fbe); border-color: #ffd3e6; }
+:root[data-theme='anime'] .stage.solo .stage-footer .ui-button.ui-button-primary:hover:not(:disabled) { background: #ffbdd8; }
+
+/* A phone has no room under the controls of the games that fill the screen: the companion would push the page into scrolling. */
+@media (max-width: 520px) {
+  .stage.retro-game > .companion-slot, .stage.puzzle-game > .companion-slot { display: none; }
+}
+
+/* A tablet keeps the companion under the controls, so the board leaves room for it. */
+@media (min-width: 521px) and (max-width: 900px) {
+  .stage.solo { --reserve: 160px; }
+  /* Their pads and choices stand taller than a row of buttons here. */
+  .stage.solo.puzzle-game, .stage.solo:has(.maze-pad) { --reserve: 204px; }
+  .stage.solo.snake-game { --reserve: 272px; }
+}
+/* A theme stretches footer buttons, which would squeeze the direction pad beside them. */
+@media (max-width: 900px) {
+  .maze-pad { flex: none; }
+  :root[data-theme] .stage.solo .stage-footer :is(.maze-pad ~ .ui-button, .puzzle-actions > .ui-button) { flex: 0 0 auto; }
+}

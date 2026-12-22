@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -95,6 +95,13 @@ describe('computerMoveAt', () => {
 
 describe('tic-tac-toe levels', () => {
   const squares = () => [...container.querySelectorAll<HTMLButtonElement>('.game-ttt-cell')]
+  // What the panel does with the choice made on the setup.
+  function Panel(props: GameProps) {
+    const [mode, setMode] = useState<GameProps['mode']>()
+    return <TicTacToe {...props} mode={mode} onChooseMode={next => setMode(next === 'solo' ? next : undefined)} />
+  }
+  const mark = (square: HTMLElement) => square.getAttribute('aria-label')!.split(': ')[1]
+  const start = (label: string) => { click(container.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!); click(button('Start game')) }
   const press = (name: string) => act(() => {
     container.querySelector('.game-ttt')!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
   })
@@ -105,9 +112,9 @@ describe('tic-tac-toe levels', () => {
   it.each<[TicLevel, string, string]>([['easy', 'Easy', 'tttWinsEasy'], ['clever', 'Clever', 'tttWinsClever']])(
     'saves %s results under its own key', (_, label, key) => {
       vi.spyOn(Math, 'random').mockReturnValue(0)
-      const { onRecord } = render(TicTacToe, { [key]: 3 })
-      click(button(label))
-      expect(container.querySelector('.game-metric strong')!.textContent).toBe('3')
+      const { onRecord } = render(Panel, { [key]: 3 })
+      start(label)
+      expect(container.querySelector('.player-card-wins b')!.textContent).toBe('3')
       if (label === 'Clever') beatClever()
       else for (const i of [6, 7, 8]) { click(squares()[i]); advance(350) }
       expect(onRecord).toHaveBeenCalledExactlyOnceWith(key, 1, 'add')
@@ -117,23 +124,30 @@ describe('tic-tac-toe levels', () => {
     show()
     click(squares()[0])
     for (let i = 0; i < 2; i++) { advance(250); show() }
-    expect(squares().filter(square => square.textContent === '◯')).toHaveLength(1)
+    expect(squares().filter(square => mark(square) === 'O')).toHaveLength(1)
   })
   it('keeps the level and lets the computer start after Play again', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
-    render(TicTacToe)
-    click(button('Clever'))
+    const { onReplay } = render(TicTacToe)
+    onReplay.mockImplementation(() => act(() => root.render(<TicTacToe key="again" bests={{}} onRecord={() => {}} onActive={() => {}} />)))
     beatClever()
     expect(container.querySelector('.skill-ttt-line')).not.toBeNull()
     click(button('Play again'))
-    expect(button('Clever').getAttribute('aria-pressed')).toBe('true')
-    expect(container.querySelector('.game-ttt-players')!.textContent).toContain('YOU 2')
+    expect(container.textContent).toContain('Noughts, Clever level')
+    expect(container.querySelector('.stat-card')!.textContent).toContain('You 2, computer 0')
     expect(squares().every(square => square.disabled)).toBe(true)
     advance(350)
-    expect(squares()[4].textContent).toBe('◯')
+    expect(mark(squares()[4])).toBe('O')
     press('1')
-    expect(squares()[0].textContent).toBe('✕')
-    expect(button('Easy').disabled).toBe(true)
+    expect(mark(squares()[0])).toBe('X')
+  })
+  it('asks for the level on the setup, not during a game', () => {
+    render(Panel)
+    start('Easy')
+    expect(container.textContent).toContain('Noughts, Easy level')
+    expect(container.querySelector('button[aria-label="Clever"]')).toBeNull()
+    click(button('Change level'))
+    expect(container.querySelector('button[aria-label="Easy"]')!.getAttribute('aria-pressed')).toBe('true')
   })
 })
 
@@ -173,7 +187,7 @@ describe('reaction series', () => {
     expect(onComplete).toHaveBeenCalledTimes(5)
     expect(container.textContent).toContain('300 ms average')
     expect(container.textContent).toContain('New personal best')
-    expect(container.textContent).toContain('False starts: 1')
+    expect(container.textContent).toContain('False starts1')
     click(button('Play again'))
     expect(onReplay).toHaveBeenCalledOnce()
     expect(container.textContent).toContain('Try 1')
@@ -186,7 +200,7 @@ describe('typing durations', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0)
       const { onRecord } = render(Typing)
       click(button(`${length}s`))
-      expect(container.querySelector('.game-metric strong')!.textContent).toBe(`${length}s`)
+      expect(container.querySelector('.stat-card-value')!.textContent).toBe(`${length}s`)
       type('A tiny plant')
       expect(button('15s').disabled).toBe(true)
       advance(length * 1000 - 100)
@@ -194,6 +208,8 @@ describe('typing durations', () => {
       advance(100)
       expect(onRecord).toHaveBeenCalledWith(wpm, Math.round(12 / 5 / (length / 60)), 'max')
       expect(onRecord).toHaveBeenCalledWith(accuracy, 100, 'max')
+      // The finished passage stays in view for a moment before the results.
+      advance(700)
       expect(container.textContent).toContain('New personal best')
     })
   it('reports mistakes, including fixed ones, and offers enough text', () => {
@@ -205,6 +221,7 @@ describe('typing durations', () => {
     type('A')
     type('A ')
     advance(30000)
+    advance(700)
     expect(container.textContent).toContain('Most missed: space ×1')
     expect(container.textContent).toContain('Errors1')
   })

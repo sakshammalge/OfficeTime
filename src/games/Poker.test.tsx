@@ -53,7 +53,8 @@ it('shows the lobby with the play-chips notice, validates, and remembers only th
 it('prefills the code from a ?table= link, joins, and then removes the parameter from the address', async () => {
   window.history.replaceState(null, '', '/?table=abc234&x=1')
   render(<Poker {...props} />)
-  expect((screen.getByLabelText('Table code') as HTMLInputElement).value).toBe('ABC234')
+  expect(screen.getByText('ABC234')).toBeTruthy()
+  expect(screen.queryByLabelText('Table code')).toBeNull()
   fireEvent.change(screen.getByLabelText('Your nickname'), { target: { value: 'Bea' } })
   fireEvent.click(button('Join table'))
   await act(async () => FakeSocket.last.open())
@@ -287,7 +288,7 @@ it('shows the waking message while the first connection is slow', async () => {
   render(<Poker {...props} />)
   expect(screen.getByText(/Connecting/)).toBeTruthy()
   await advance(4500)
-  expect(screen.getByText(/Waking the table server/)).toBeTruthy()
+  expect(screen.getByText(/Waking things up/)).toBeTruthy()
 })
 
 const LINK = 'XYZ234'
@@ -298,7 +299,7 @@ it('treats a link to a different table as an invitation: lobby with the code fil
   window.history.replaceState(null, '', `/?table=${LINK}`)
   render(<Poker {...props} />)
   expect(FakeSocket.all).toHaveLength(0)
-  expect((screen.getByLabelText('Table code') as HTMLInputElement).value).toBe(LINK)
+  expect(screen.getByText(LINK)).toBeTruthy()
   expect(button('Return to table ABC234')).toBeTruthy()
   expect(window.location.search).toBe(`?table=${LINK}`)
   fireEvent.change(screen.getByLabelText('Your nickname'), { target: { value: 'Bea' } })

@@ -1,0 +1,208 @@
+/* Theme rules use :where() so every rule here stays one class strong and screens can override it. */
+
+.ui-icon { flex: none; display: inline-block; vertical-align: middle; }
+
+/* Buttons */
+.ui-button {
+  --lift: 0px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; padding: 8px 20px; border: 1px solid transparent; border-radius: var(--radius-m);
+  font-family: var(--font-body); font-size: var(--t-m); font-weight: 650; line-height: 1.25; text-align: center; text-decoration: none;
+  cursor: pointer; transition: transform .14s, box-shadow .14s, background-color .14s, border-color .14s, filter .14s;
+}
+.ui-button.ui-button { font-family: var(--font-body); font-size: var(--t-m); }
+.ui-button.ui-button-s { min-height: 36px; padding: 6px 14px; font-size: var(--t-s); }
+.ui-button.ui-button-l { min-height: 52px; padding: 12px 28px; font-size: 18px; }
+.ui-button-full { width: 100%; }
+.ui-button-primary { background: var(--accent); color: var(--on-accent); }
+.ui-button-secondary { background: var(--raised); color: var(--text); border-color: var(--border); }
+.ui-button-ghost { background: transparent; color: var(--text); }
+.ui-button-danger { background: var(--bad); color: var(--on-bad); }
+.ui-button:hover:not(:disabled) { filter: brightness(1.07); }
+.ui-button-secondary:hover:not(:disabled) { border-color: var(--accent); }
+.ui-button-ghost:hover:not(:disabled) { background: var(--accent-soft); filter: none; }
+.ui-button:active:not(:disabled) { filter: brightness(.94); transform: translateY(1px); }
+.ui-button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.ui-button[aria-busy='true'] { opacity: .75; cursor: progress; }
+.ui-button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.ui-icon-button, .ui-icon-button.ui-button-s, .ui-icon-button.ui-button-l { width: 44px; min-height: 44px; padding: 0; }
+.ui-icon-button.ui-button-s { width: 36px; min-height: 36px; }
+.ui-icon-button.ui-button-l { width: 52px; min-height: 52px; }
+.ui-spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ui-spin .7s linear infinite; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@media (pointer: coarse) {
+  .ui-button.ui-button-s { min-height: 44px; }
+  .ui-icon-button.ui-button-s { width: 44px; min-height: 44px; }
+}
+
+/* anime: pills with a soft glow */
+:where([data-theme='anime'], :root:not([data-theme])) .ui-button { border-radius: 999px; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-button-primary { background: linear-gradient(180deg, #ffb4d4, #ff8fbe); border-color: #ffd3e6; box-shadow: 0 0 0 4px #ff9dc61c, 0 6px 22px #ff6fae66, inset 0 1px 0 #fff9; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-button-primary:hover:not(:disabled) { box-shadow: 0 0 0 5px #ff9dc62b, 0 8px 30px #ff6fae8c, inset 0 1px 0 #fff9; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-button-secondary { background: #c9b8ff14; border-color: #c9b8ff45; box-shadow: inset 0 1px 0 #ffffff14; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-button-secondary:hover:not(:disabled) { border-color: var(--accent); background: #ff9dc61a; }
+
+/* heroes: inked blocks that press into their shadow */
+:where([data-theme='heroes']) .ui-button { border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); letter-spacing: .01em; }
+.ui-button.ui-button:where([data-theme='heroes'] *) { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 19px; }
+.ui-button.ui-button-s:where([data-theme='heroes'] *) { font-size: 17px; }
+.ui-button.ui-button-l:where([data-theme='heroes'] *) { font-size: 23px; }
+:where([data-theme='heroes']) .ui-button-secondary { background: var(--raised); border-color: var(--ink); outline: 1px solid var(--border); outline-offset: -3px; }
+:where([data-theme='heroes']) .ui-button-secondary:hover:not(:disabled) { border-color: var(--ink); outline-color: var(--accent); }
+:where([data-theme='heroes']) .ui-button-ghost { border-color: transparent; box-shadow: none; }
+:where([data-theme='heroes']) .ui-button:hover:not(:disabled):not(.ui-button-ghost) { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+:where([data-theme='heroes']) .ui-button:active:not(:disabled):not(.ui-button-ghost) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+:where([data-theme='heroes']) .ui-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* office: flat keys on paper */
+:where([data-theme='office']) .ui-button-primary { border-color: #184468; box-shadow: 0 2px 0 #163b5c, inset 0 1px 0 #ffffff33; }
+:where([data-theme='office']) .ui-button-secondary { background: var(--surface); border-color: #bdb7a8; box-shadow: 0 2px 0 #cbc5b6; }
+:where([data-theme='office']) .ui-button-secondary:hover:not(:disabled) { border-color: var(--accent); background: #f4f8fb; filter: none; }
+:where([data-theme='office']) .ui-button-danger { border-color: #8c2418; box-shadow: 0 2px 0 #7d2015; }
+:where([data-theme='office']) .ui-button:active:not(:disabled):not(.ui-button-ghost) { transform: translateY(2px); box-shadow: none; }
+:where([data-theme='office']) .ui-button:disabled { box-shadow: none; }
+
+/* Panel */
+.ui-panel { position: relative; min-width: 0; background: var(--surface); border: var(--edge); border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+.ui-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5) 0; }
+.ui-panel-title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--t-l); }
+.ui-panel-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.ui-panel-body { padding: var(--space-4) var(--space-5) var(--space-5); }
+@media (max-width: 480px) {
+  .ui-panel-head { padding: var(--space-3) var(--space-4) 0; }
+  .ui-panel-body { padding: var(--space-3) var(--space-4) var(--space-4); }
+}
+:where([data-theme='anime'], :root:not([data-theme])) .ui-panel { background: linear-gradient(180deg, #282250, var(--surface) 120px); box-shadow: var(--shadow-2), inset 0 1px 0 #ffffff1a; }
+/* crescent motif (unless the title has its own icon) and a brush stroke under it */
+:where([data-theme='anime'], :root:not([data-theme])) .ui-panel-title { position: relative; padding-bottom: 8px; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-panel-title::before { content: ''; flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset -5px -3px 0 var(--accent-2); transform: rotate(-12deg); filter: drop-shadow(0 0 5px #ffd58a80); }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-panel-title::after { content: ''; position: absolute; left: 0; bottom: 0; width: 64px; height: 4px; border-radius: 60% 40% 70% 30% / 100% 60% 40% 100%; background: linear-gradient(90deg, var(--accent), #ff9dc600); }
+
+:where([data-theme='anime'], :root:not([data-theme])) .ui-panel-title:has(.ui-icon)::before { display: none; }
+
+:where([data-theme='heroes']) .ui-panel-head { padding-top: var(--space-4); }
+:where([data-theme='heroes']) .ui-panel::before { content: ''; position: absolute; inset: 0 0 auto auto; width: 180px; height: 70px; background: radial-gradient(#7ea8ff59 1.4px, #0000 1.9px) 0 0 / 9px 9px; mask-image: linear-gradient(225deg, #000, #0000 65%); pointer-events: none; }
+:where([data-theme='heroes']) .ui-panel-title { position: relative; z-index: 0; isolation: isolate; padding: 3px 16px 4px 12px; color: var(--on-accent); text-transform: uppercase; font-size: 23px; line-height: 1.1; }
+:where([data-theme='heroes']) .ui-panel-title::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: skewX(-9deg); }
+:where([data-theme='heroes']) .ui-panel-actions { position: relative; }
+
+:where([data-theme='office']) .ui-panel-head { align-items: flex-end; padding-top: var(--space-3); border-bottom: 1px solid #c7ad70; background: var(--raised); border-radius: var(--radius-l) var(--radius-l) 0 0; }
+:where([data-theme='office']) .ui-panel-title { margin-bottom: -1px; padding: 6px 28px 5px 14px; background: var(--manila); border: 1px solid #c7ad70; border-bottom-color: var(--manila); border-radius: 8px 16px 0 0; }
+:where([data-theme='office']) .ui-panel-actions { padding-bottom: var(--space-2); }
+
+/* Fields */
+.ui-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; text-align: left; }
+.ui-field-label { font-size: var(--t-s); font-weight: 650; color: var(--text); }
+.ui-field-hint, .ui-field-error { font-size: var(--t-s); color: var(--muted); }
+.ui-field-error { display: flex; align-items: flex-start; gap: 6px; color: var(--bad); }
+.ui-field-error .ui-icon { margin-top: 2px; }
+.ui-input, .ui-select select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 9px 14px; font: inherit; font-size: var(--t-m); color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-s); transition: border-color .14s, box-shadow .14s;
+}
+textarea.ui-input { min-height: 96px; resize: vertical; }
+.ui-input::placeholder { color: var(--muted); opacity: .85; }
+.ui-input:hover:not(:disabled), .ui-select select:hover:not(:disabled) { border-color: var(--accent); }
+.ui-input[aria-invalid='true'], .ui-select select[aria-invalid='true'] { border-color: var(--bad); }
+.ui-input:disabled, .ui-select select:disabled { opacity: .5; cursor: not-allowed; }
+.ui-select { position: relative; display: block; min-width: 0; }
+.ui-select select { appearance: none; padding-right: 44px; cursor: pointer; text-overflow: ellipsis; }
+.ui-select .ui-icon { position: absolute; right: 14px; top: 50%; translate: 0 -50%; pointer-events: none; color: var(--accent); }
+.ui-select option { background: var(--surface); color: var(--text); }
+:where([data-theme='anime'], :root:not([data-theme])) :is(.ui-input, .ui-select select) { background: #120f2899; border-color: #c9b8ff3d; }
+:where([data-theme='anime'], :root:not([data-theme])) :is(.ui-input:focus, .ui-select select:focus) { border-color: var(--accent); box-shadow: 0 0 0 4px #ff9dc62b; }
+:where([data-theme='heroes']) :is(.ui-input, .ui-select select) { border: 2px solid var(--ink); background: #0b152b; box-shadow: inset 0 0 0 1px var(--border); }
+:where([data-theme='heroes']) :is(.ui-input:focus, .ui-select select:focus) { box-shadow: 4px 4px 0 var(--ink), inset 0 0 0 1px var(--accent); }
+:where([data-theme='office']) :is(.ui-input, .ui-select select) { background: var(--surface); border-color: #b3ad9e; box-shadow: inset 0 1px 3px #3b341f1a; }
+:where([data-theme='office']) :is(.ui-input:focus, .ui-select select:focus) { border-color: var(--accent); box-shadow: 0 0 0 3px #245a8c26; }
+
+/* Segmented */
+.ui-segmented { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-3); min-width: 0; }
+.ui-segmented-label { font-size: var(--t-s); font-weight: 650; color: var(--muted); }
+.ui-segmented-options { display: inline-flex; flex-wrap: wrap; gap: 4px; max-width: 100%; padding: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-m); }
+.ui-segmented-options button { min-width: 44px; min-height: 36px; padding: 6px 14px; background: transparent; color: var(--muted); border-radius: var(--radius-s); font-size: var(--t-s); font-weight: 650; line-height: 1.2; transition: background-color .14s, color .14s; }
+.ui-segmented-options button:hover:not(:disabled) { color: var(--text); background: var(--accent-soft); }
+.ui-segmented-options button:active:not(:disabled) { transform: translateY(1px); }
+.ui-segmented-options button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.ui-segmented-options button:disabled { opacity: .45; cursor: not-allowed; }
+@media (pointer: coarse) { .ui-segmented-options button { min-height: 44px; } }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-segmented-options { border-radius: 999px; background: #120f2899; border-color: #c9b8ff33; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-segmented-options button { border-radius: 999px; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-segmented-options button[aria-pressed='true'] { box-shadow: 0 0 14px #ff6fae66; }
+:where([data-theme='heroes']) .ui-segmented-options { gap: 0; padding: 0 6px; background: none; border: 0; }
+:where([data-theme='heroes']) .ui-segmented-options button { position: relative; isolation: isolate; min-height: 40px; margin-left: -2px; padding-inline: 16px; font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 17px; color: var(--text); }
+:where([data-theme='heroes']) .ui-segmented-options button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--raised); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: skewX(-9deg); }
+:where([data-theme='heroes']) .ui-segmented-options button:hover:not(:disabled) { background: none; color: var(--accent); }
+:where([data-theme='heroes']) .ui-segmented-options button[aria-pressed='true'] { background: none; color: var(--on-accent); z-index: 1; }
+:where([data-theme='heroes']) .ui-segmented-options button[aria-pressed='true']::before { background: var(--accent); }
+/* folder tabs on a ruled line */
+:where([data-theme='office']) .ui-segmented-options { gap: 2px; padding: 0 6px; background: none; border: 0; border-bottom: 2px solid #b79a58; border-radius: 0; }
+:where([data-theme='office']) .ui-segmented-options button { background: #ddd8ca; color: var(--muted); border: 1px solid #bdb7a8; border-bottom: 0; border-radius: 6px 6px 0 0; }
+:where([data-theme='office']) .ui-segmented-options button:hover:not(:disabled) { background: var(--surface); }
+:where([data-theme='office']) .ui-segmented-options button[aria-pressed='true'] { background: var(--manila); color: var(--text); border-color: #b79a58; box-shadow: inset 0 3px 0 var(--accent-2); }
+
+/* Badge */
+.ui-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border: 1px solid var(--tone, var(--border)); border-radius: var(--radius-s); font-size: var(--t-xs); font-weight: 700; line-height: 1.5; color: var(--tone, var(--text)); white-space: nowrap; }
+.ui-badge-accent { --tone: var(--accent); }
+.ui-badge-info { --tone: var(--accent-3); }
+.ui-badge-success { --tone: var(--good); }
+.ui-badge-warning { --tone: var(--accent-2); }
+.ui-badge-error { --tone: var(--bad); }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-badge { border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--muted)) 14%, transparent); border-color: color-mix(in srgb, var(--tone, var(--muted)) 45%, transparent); }
+:where([data-theme='heroes']) .ui-badge { border: 2px solid var(--ink); background: var(--tone, var(--raised)); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); font-family: var(--font-display); font-style: italic; font-size: 15px; line-height: 1.25; }
+:where([data-theme='heroes']) .ui-badge-neutral { color: var(--text); }
+:where([data-theme='heroes']) .ui-badge-warning { --tone: #ffa53d; }
+:where([data-theme='office']) .ui-badge { background: var(--surface); border-width: 1px 1px 1px 4px; }
+:where([data-theme='office']) .ui-badge-warning { --tone: #8a5300; background: #fdf3c4; }
+:where([data-theme='office']) .ui-badge-info { --tone: var(--accent); }
+
+/* Stats */
+.ui-stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2); }
+.ui-stat { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; padding: var(--space-2) var(--space-3); background: var(--raised); border: var(--edge); border-radius: var(--radius-s); }
+.ui-stat-label { display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
+.ui-stat-value { font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: var(--t-l); line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .ui-stat-row { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); } }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-stat { border-radius: var(--radius-m); background: #c9b8ff12; text-align: center; align-items: center; }
+:where([data-theme='heroes']) .ui-stat { box-shadow: 3px 3px 0 var(--ink); border-top: 4px solid var(--accent-3); }
+:where([data-theme='heroes']) .ui-stat-value { font-size: var(--t-xl); line-height: 1.1; }
+/* index cards with a red rule */
+:where([data-theme='office']) .ui-stat { background: linear-gradient(#c0392b80 0 0) 0 27px / 100% 1px no-repeat, var(--surface); box-shadow: var(--shadow-1); gap: 7px; }
+
+/* Callout */
+.ui-callout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--tone); border-radius: var(--radius-m); font-size: var(--t-s); color: var(--text); text-align: left; }
+.ui-callout > .ui-icon { color: var(--tone); margin-top: 1px; }
+.ui-callout-body { flex: 1 1 180px; min-width: 0; }
+.ui-callout-body > strong { display: block; font-size: var(--t-m); }
+.ui-callout-action { align-self: center; }
+.ui-callout-info { --tone: var(--accent-3); }
+.ui-callout-success { --tone: var(--good); }
+.ui-callout-warning { --tone: var(--accent-2); }
+.ui-callout-error { --tone: var(--bad); }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-callout { background: color-mix(in srgb, var(--tone) 11%, var(--surface)); border-color: color-mix(in srgb, var(--tone) 40%, transparent); }
+/* caption boxes */
+:where([data-theme='heroes']) .ui-callout { background: var(--thought); color: var(--thought-text); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-weight: 550; }
+:where([data-theme='heroes']) .ui-callout > .ui-icon { color: var(--ink); }
+:where([data-theme='heroes']) .ui-callout-success { background: #9df0bf; color: #04210f; }
+:where([data-theme='heroes']) .ui-callout-error { background: #ffb0a7; color: #2d0602; }
+:where([data-theme='heroes']) .ui-callout-info { background: #b9d2ff; color: #06173a; }
+:where([data-theme='heroes']) .ui-callout-body > strong { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: var(--t-l); line-height: 1.2; }
+/* memos, and a sticky note for warnings */
+:where([data-theme='office']) .ui-callout { background: var(--surface); border-color: var(--border); border-left: 4px solid var(--tone); box-shadow: var(--shadow-1); }
+:where([data-theme='office']) .ui-callout-info { --tone: var(--accent); }
+:where([data-theme='office']) .ui-callout-warning { --tone: #8a5300; background: var(--thought); color: var(--thought-text); border: 0; border-radius: 2px 2px 14px 2px; box-shadow: 0 2px 2px #3b341f26, 0 10px 16px -8px #3b341f59; }
+:where([data-theme='office']) .ui-callout-body > strong { font-family: var(--font-display); font-weight: 700; }
+:where([data-theme='heroes'], [data-theme='office']) .ui-callout-action .ui-button { color: var(--text); }
+:where([data-theme='office']) .ui-callout-action .ui-button-primary, :where([data-theme='heroes']) .ui-callout-action .ui-button-primary { color: var(--on-accent); }
+
+/* Empty state */
+.ui-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); text-align: center; border: 1px dashed var(--border); border-radius: var(--radius-l); }
+.ui-empty h3 { font-size: var(--t-l); }
+.ui-empty p { max-width: 42ch; color: var(--muted); font-size: var(--t-s); }
+.ui-empty-mark { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-empty { border-color: #c9b8ff40; }
+:where([data-theme='anime'], :root:not([data-theme])) .ui-empty-mark { box-shadow: 0 0 28px #ff6fae4d; }
+:where([data-theme='heroes']) .ui-empty { border: 2px solid var(--ink); box-shadow: inset 0 0 0 1px var(--border); background: radial-gradient(#6f9cf033 1.3px, #0000 1.8px) 0 0 / 10px 10px; }
+:where([data-theme='heroes']) .ui-empty-mark { border-radius: 4px; background: var(--accent); color: var(--on-accent); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); rotate: -4deg; }
+:where([data-theme='heroes']) .ui-empty h3 { text-transform: uppercase; font-size: var(--t-xl); }
+:where([data-theme='office']) .ui-empty { border-color: #aaa391; background: #ffffff80; }
+:where([data-theme='office']) .ui-empty-mark { border-radius: 2px 2px 12px 2px; background: var(--accent-3); color: var(--ink); box-shadow: var(--shadow-1); rotate: -3deg; }

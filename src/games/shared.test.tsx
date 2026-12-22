@@ -7,9 +7,11 @@ import { Choice, ResultCard } from './shared'
 import type { GameProps } from './shared'
 
 vi.mock('./Battleship', () => ({
-  Battleship: ({ mode, onReplay, onActive }: GameProps) => <div>Fleet in {mode} mode
-    <button type="button" onClick={() => onActive(true)}>Make a move</button>
-    <button type="button" onClick={onReplay}>Play again</button></div>,
+  Battleship: ({ mode, onReplay, onActive, onChooseMode }: GameProps) => !mode ?
+    <button type="button" onClick={() => onChooseMode?.('solo')}>Against the computer</button> :
+    <div>Fleet in {mode} mode
+      <button type="button" onClick={() => onActive(true)}>Make a move</button>
+      <button type="button" onClick={onReplay}>Play again</button></div>,
 }))
 
 afterEach(() => {
@@ -88,12 +90,12 @@ it('replays in the same mode without asking, reporting the mode again after the 
   const confirm = vi.spyOn(window, 'confirm')
   render(<GamePanel game="battleship" bests={{}} onRecord={vi.fn()} onBack={vi.fn()}
     onRestart={() => calls.push('restart')} onMode={mode => calls.push(`mode ${mode}`)} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Play vs computer' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Against the computer' }))
   fireEvent.click(screen.getByRole('button', { name: 'Make a move' }))
   calls.length = 0
   fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
   expect(calls).toEqual(['restart', 'mode solo'])
   expect(screen.getByText('Fleet in solo mode')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Play vs computer' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Against the computer' })).toBeNull()
   expect(confirm).not.toHaveBeenCalled()
 })

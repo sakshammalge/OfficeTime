@@ -1,148 +1,247 @@
-/* Hangman */
-.game-hangman-board { margin-top: 10px; }
-.hangman-setup { margin-block: 12px; }
-.hangman-setup select { cursor: pointer; border-radius: 11px; font-weight: 650; }
-.hangman-setup select:hover { border-color: var(--accent); }
+/* Hangman: a night garden frame, a comic panel, or the office whiteboard. */
+.game-hangman-board { --wood: #c9a4ff; --body: var(--token-1); --face: #2a1640; --card: var(--surface); --ink: var(--text); --soft: var(--muted); --open: var(--accent-soft); --miss: #ff7a5c;
+  box-sizing: border-box; margin: 0 auto; padding: var(--space-4); color: var(--ink); background: var(--card); border: var(--edge); border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+[data-theme='heroes'] .game-hangman-board { --wood: #0d1220; --body: #e8322f; --face: #fff; --card: radial-gradient(circle at 2px 2px, #e8c25c4d 1.6px, transparent 2px) 0 0 / 11px 11px, #fdf3d8; --ink: #0d1220; --soft: #4a4a58; --open: #ffd23f; --miss: #b81f1c; border: 4px solid #0d1220; border-radius: 6px; box-shadow: 8px 8px 0 #0006; }
+[data-theme='office'] .game-hangman-board { --wood: #22303c; --body: #245a8d; --face: #fff; --card: #fdfcf7; --ink: #22303c; --soft: #55636f; --open: #f5d76e80; --miss: #b23a2e; border: 8px solid #c7ced4; border-radius: 6px; }
+.game-hangman-board:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .hangman-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-bottom: 8px; }
-.game-duo .hangman-top h3 { margin: 0; font-size: 1.1rem; }
+.game-hangman-board h3 { margin: 0; font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: var(--t-xl); line-height: 1.2; }
+.game-hangman-board h3:focus { outline: none; }
 .hangman-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.hangman-theme, .duel-level { padding: 5px 12px; font-size: .75rem; font-weight: 700; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--muted); }
-.hangman-tools .game-button { min-height: 40px; padding: 6px 14px; }
-.hangman-gallows { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
-.hangman-lives { display: flex; gap: 5px; }
-.hangman-lives i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--muted); }
-.hangman-lives i.is-life { background: var(--accent); border-color: var(--accent); }
-.hangman-part { stroke-dasharray: 1; animation: hangman-draw .45s ease-out both; }
+.hangman-theme { padding: 4px 12px; font-size: var(--t-s); font-weight: 650; border: 1px solid currentColor; border-radius: 999px; color: var(--soft); }
+.game-hangman-display { display: flex; align-items: center; gap: var(--space-5); }
+.hangman-gallows { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+.game-hangman-drawing { width: clamp(130px, calc((100dvh - 480px) * .7), 240px); height: auto; fill: none; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.gallows-ground { stroke: var(--wood); stroke-width: 6; opacity: .5; }
+.gallows-wood { stroke: var(--wood); stroke-width: 9; }
+.gallows-rope { stroke: var(--wood); stroke-width: 3; }
+.hangman-part { stroke: var(--body); stroke-width: 9; stroke-dasharray: 1; animation: hangman-draw .45s ease-out both; }
+.hangman-head { fill: var(--body); stroke-width: 4; }
+.hangman-face { stroke: var(--face); stroke-width: 2.6; }
+[data-theme='heroes'] .hangman-head { stroke: #0d1220; }
+[data-theme='office'] .gallows-wood { stroke-width: 5; }
+[data-theme='office'] .hangman-part { stroke-width: 6; }
 @keyframes hangman-draw { from { stroke-dashoffset: 1; } }
-.game-hangman-word { flex: 1; container-type: inline-size; justify-content: center; align-content: center; gap: 14px 22px; }
-.game-hangman-word-part { --tile: clamp(17px, calc((100cqw - (var(--longest) - 1) * 4px) / var(--longest)), 40px); gap: 4px; justify-content: center; }
-.game-hangman-letter { display: grid; place-items: center; width: var(--tile); height: calc(var(--tile) * 1.3); padding: 0; font-size: max(13px, calc(var(--tile) * .68)); line-height: 1; border-bottom: 3px solid var(--muted); color: transparent; }
-.game-hangman-letter.is-open { color: var(--text); border-color: var(--accent); background: var(--accent-soft); border-radius: 6px 6px 0 0; animation: hangman-tile .35s cubic-bezier(.2, 1.4, .4, 1) both; }
-.game-hangman-letter.is-mark { color: var(--text); border-color: transparent; }
-.game-hangman-letter.is-missed { color: var(--text); border-bottom-style: dashed; border-color: #d8704a; background: #d8704a26; }
+.hangman-lives { display: flex; gap: 6px; }
+.hangman-lives i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--soft); }
+.hangman-lives i.is-life { background: var(--body); border-color: var(--body); }
+.game-hangman-word { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; container-type: inline-size; justify-content: center; align-content: center; gap: 14px 24px; }
+.game-hangman-word-part { display: inline-flex; --tile: clamp(17px, calc((100cqw - (var(--longest) - 1) * 4px) / var(--longest)), 46px); gap: 4px; justify-content: center; }
+.game-hangman-letter { display: grid; place-items: center; box-sizing: border-box; width: var(--tile); height: calc(var(--tile) * 1.3); padding: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: max(13px, calc(var(--tile) * .68)); line-height: 1; border-bottom: 4px solid var(--soft); color: transparent; }
+.game-hangman-letter.is-open { color: var(--ink); border-color: var(--body); background: var(--open); border-radius: 6px 6px 0 0; animation: hangman-tile .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+.game-hangman-letter.is-mark { color: var(--ink); border-color: transparent; }
+.game-hangman-letter.is-missed { color: var(--miss); border-bottom-style: dashed; border-color: var(--miss); }
 @keyframes hangman-tile { from { transform: translateY(6px) scale(.6); opacity: 0; } }
 .hangman-answer { letter-spacing: .06em; white-space: pre-wrap; }
-.hangman-answer .is-missed { text-decoration: underline dashed #d8704a 2px; text-underline-offset: 4px; }
-.game-hangman-board .game-status { margin-top: 10px; }
-.game-letter-keyboard { display: flex; flex-direction: column; gap: 6px; max-width: 600px; margin: 12px auto 0; }
-.hangman-row { display: flex; justify-content: center; gap: 5px; }
-.game-letter-keyboard button { flex: 0 1 52px; position: relative; min-height: 46px; padding: 0; font-size: 1rem; }
-.game-panel .game-letter-keyboard button:disabled { opacity: 1; }
-.game-letter-keyboard button span { position: absolute; top: 1px; right: 3px; font-size: 11px; line-height: 1; }
-.game-letter-keyboard .letter-correct { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.game-letter-keyboard .letter-wrong { background: transparent; border-style: dashed; color: var(--muted); text-decoration: line-through; }
-.game-hangman-board > .game-hangman-next { display: block; margin: 14px auto 0; }
-.hangman-recap { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; width: 100%; max-height: 230px; overflow-y: auto; margin: 4px 0; padding: 0; list-style: none; }
-.hangman-recap li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; font-weight: 700; font-size: .82rem; text-align: left; overflow-wrap: anywhere; }
-.hangman-recap small { flex-shrink: 0; color: var(--muted); font-weight: 600; }
+.hangman-answer .is-missed { text-decoration: underline dashed var(--miss) 2px; text-underline-offset: 4px; }
+.game-hangman-board .game-status { min-height: 0; margin: 12px 0 0; padding: 8px 12px; color: var(--ink); background: none; border: 0; text-align: center; font-size: var(--t-s); }
+.game-letter-keyboard { display: flex; flex-direction: column; gap: 8px; max-width: 640px; margin: 10px auto 0; }
+.hangman-row { display: flex; justify-content: center; gap: 6px; }
+.game-panel .game-letter-keyboard button { flex: 0 1 56px; position: relative; min-width: 0; min-height: 48px; padding: 0; font: 700 var(--t-m) var(--font-body); color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: var(--radius-s); cursor: pointer; opacity: 1; transform: none; filter: none; }
+.game-panel .game-letter-keyboard button:hover:not(:disabled) { border-color: var(--ink); transform: none; }
+.game-panel .game-letter-keyboard button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.game-panel .game-letter-keyboard button:disabled { opacity: .45; cursor: default; }
+.game-letter-keyboard button span { position: absolute; top: 2px; right: 2px; display: flex; }
+.game-panel .game-letter-keyboard button.letter-correct { background: var(--open); border-color: var(--body); opacity: 1; }
+.game-panel .game-letter-keyboard button.letter-wrong { background: none; border-style: dashed; color: var(--soft); text-decoration: line-through; opacity: 1; }
+.game-hangman-next { display: flex; margin: 14px auto 0; }
+.hangman-recap { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; width: 100%; max-height: 260px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.hangman-recap li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-s); font-weight: 700; font-size: var(--t-s); text-align: left; overflow-wrap: anywhere; }
+.hangman-recap small { display: flex; flex-shrink: 0; align-items: center; gap: 4px; color: var(--muted); font-weight: 600; }
 .hangman-recap li.is-solved { border-color: var(--accent); }
 .hangman-recap li.is-missed { border-style: dashed; }
+.stage .hangman-recap { grid-template-columns: minmax(0, 1fr); }
+.hm-game.stage { --board-w: min(100%, 760px); }
+.hm-game .hm-points { font-weight: 700; }
+/* The sheet fills the height beside the cards, with the word in the middle of it. */
+@media (min-width: 901px) {
+  .stage.hm-game .stage-board { align-self: stretch; }
+  .stage.hm-game .stage-board > .game-hangman-board { flex: 1; display: flex; flex-direction: column; justify-content: center; max-height: 760px; margin-block: 0 auto; }
+  .hm-game .game-hangman-board .game-letter-keyboard { width: 100%; }
+  .hm-game .game-hangman-drawing { width: clamp(150px, calc((100dvh - 480px) * .8), 280px); }
+  .hm-game .game-hangman-board .hangman-top { margin-bottom: auto; }
+  .hm-game .game-hangman-board > :last-child { margin-bottom: auto; }
+}
+/* Round, Solved and Best in one even row. */
+@media (max-width: 900px) {
+  .stage.hm-solo { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'left left right' 'status status status' 'board board board' 'footer footer footer' 'slot slot slot'; }
+  .hm-solo .stage-left { flex-direction: row; }
+  .hm-solo .stage-left > * { flex: 1 1 0; min-width: 0; }
+  .hm-solo .stage-right > .stat-card { height: 100%; box-sizing: border-box; }
+  .hm-solo .stat-card { min-width: 0; padding: 6px; }
+  :root .stage.hm-solo .stat-card-value { font-size: 18px; line-height: 1.4; white-space: nowrap; }
+  .hm-solo .stat-card-detail { display: none; }
+}
+.hm-secret { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); width: 100%; text-align: left; }
+.hm-secret label { display: flex; flex-direction: column; gap: 6px; font-weight: 650; }
+.hm-secret input { min-height: 48px; padding: 10px 12px; font: 600 var(--t-m) var(--font-body); color: var(--text); background: var(--bg); border: 2px solid var(--border); border-radius: var(--radius-s); }
+.hm-secret p { margin: 0; font-size: var(--t-s); color: var(--muted); }
+.hm-preview { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-5); background: var(--surface); border: var(--edge); border-radius: var(--radius-l); }
+.hm-preview .game-hangman-drawing { width: min(180px, 50%); }
+.hm-preview .gallows-wood, .hm-preview .gallows-ground, .hm-preview .gallows-rope { stroke: var(--muted); }
+.hm-preview .hangman-part { stroke: var(--token-1); animation: none; }
+.hm-preview .hangman-head { fill: var(--token-1); }
+.hm-preview .hangman-face { stroke: #2a1640; }
+[data-theme='office'] .hm-preview .hangman-part { stroke: var(--accent); }
+[data-theme='office'] .hm-preview .hangman-head { fill: var(--accent); }
+[data-theme='office'] .hm-preview .hangman-face { stroke: #fff; }
+.hm-preview span { display: flex; gap: 6px; }
+.hm-preview i { display: grid; place-items: center; width: 34px; height: 42px; font: var(--display-weight) 24px/1 var(--font-display); font-style: normal; color: var(--text); border-bottom: 4px solid var(--muted); }
+.hm-preview i.is-open { border-color: var(--accent); }
+
+@media (max-width: 900px) {
+  .stage .hangman-recap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-game .stage-right .hangman-recap { display: none; }
+}
 @media (max-width: 560px) {
-  .game-hangman-display { gap: 8px; }
+  .game-hangman-board { padding: var(--space-3) 8px; }
+  .game-hangman-board h3 { font-size: var(--t-l); }
+  .game-hangman-display { flex-direction: column; gap: 10px; }
   .hangman-gallows { flex-direction: row; gap: 14px; }
-  .game-hangman-drawing { width: 90px; min-width: 0; }
-  .game-hangman-word { flex: none; width: 100%; min-height: 56px; }
-  .hangman-row { gap: 3px; }
+  .game-hangman-drawing { width: 104px; }
+  .game-hangman-word { flex: none; width: 100%; gap: 8px 16px; }
   .game-hangman-word-part { --tile: clamp(13px, calc((100cqw - (var(--longest) - 1) * 2px) / var(--longest)), 40px); gap: 2px; }
   .game-hangman-letter { border-bottom-width: 2px; }
-  .game-hangman-board, .hangman-top { margin-top: 0; }
-  .hangman-top { margin-bottom: 4px; gap: 2px 8px; }
-  .game-duo .hangman-top h3 { font-size: .95rem; }
-  .hangman-theme { padding: 3px 8px; font-size: 11px; }
-  .hangman-tools .game-button { padding: 4px 10px; }
-  .game-hangman-drawing { width: 72px; }
-  .game-hangman-word { min-height: 0; gap: 8px 16px; }
-  .game-hangman-board .game-status { margin-top: 6px; padding-block: 5px; font-size: .8rem; }
-  .game-letter-keyboard { margin-top: 8px; }
-}
-
-@media (max-width: 560px) {
-  .game-duo:has(.game-hangman-board) .game-metrics { flex-wrap: nowrap; padding-block: 4px; }
-  .game-duo:has(.game-hangman-board) .game-metric { flex: 1 1 0; }
-  .game-duo:has(.game-hangman-board) .game-howto { margin: 6px 0; }
-  .game-duo:has(.game-hangman-board) .game-metrics { margin-bottom: 8px; }
+  .hangman-row { gap: 3px; }
+  .game-panel .game-letter-keyboard button { min-height: 46px; border-width: 1px; }
+  .game-letter-keyboard button span svg { width: 10px; height: 10px; }
 }
 
 /* End cards take focus for screen readers; they are not controls. */
-.game-panel .duel-end:focus { outline: none; }
 
-/* Battleship */
-.game-battleship { --water: #123a52; --water-edge: #24586f; --hull: #b4c3ce; --hull-sunk: #8f4a57; --burst: #ff7a2f; --ripple: #d9f1ff; }
-html[data-theme='office'] .game-battleship { --water: #c3e0ee; --water-edge: #8dbbd2; --hull: #5a6b78; --hull-sunk: #7a3640; --burst: #d9480f; --ripple: #14506e; }
-.game-battleship h3 { margin: 6px 0; scroll-margin-top: 90px; }
-.game-hangman-board h3 { scroll-margin-top: 90px; }
-.game-battleship .game-status { margin-top: 6px; }
-.game-oceans { gap: 20px; margin: 8px 0; align-items: start; }
-.duel-side { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.game-ocean { max-width: min(360px, max(260px, calc(100dvh - 500px))); margin: 6px auto; }
-.game-ocean h4 { margin: 0 0 4px; text-align: center; }
-.game-ocean-grid { gap: 2px; }
-.game-ocean-cell { position: relative; background: var(--water); border-color: var(--water-edge); border-radius: 3px; }
-.game-ocean .ocean-ship, .game-ocean .ocean-sunk, .game-ocean .ocean-miss { background: var(--water); border-color: var(--water-edge); }
-.game-ocean .ocean-hit { background: var(--water); border-color: var(--burst); }
-.hull { position: absolute; z-index: 1; background: var(--hull); pointer-events: none; }
-.hull-h { inset: 17% -2px; }
-.hull-v { inset: -2px 17%; }
-.hull-h.hull-start { left: 8%; border-radius: 999px 0 0 999px; }
-.hull-h.hull-end { right: 8%; border-radius: 0 999px 999px 0; }
-.hull-v.hull-start { top: 8%; border-radius: 999px 999px 0 0; }
-.hull-v.hull-end { bottom: 8%; border-radius: 0 0 999px 999px; }
-.ocean-sunk .hull { background: var(--hull-sunk); }
-.mark-burst, .mark-ripple, .mark-cross { position: absolute; z-index: 2; inset: 8%; pointer-events: none; }
-.mark-burst { background: radial-gradient(circle, #ffe566 0 22%, var(--burst) 30%); clip-path: polygon(50% 0, 61% 29%, 90% 12%, 75% 42%, 100% 55%, 70% 63%, 80% 95%, 53% 74%, 32% 100%, 30% 68%, 0 66%, 26% 49%, 8% 18%, 39% 30%); }
-.mark-ripple { inset: 18%; border: 2px solid var(--ripple); border-radius: 50%; opacity: .85; background: radial-gradient(circle, var(--ripple) 0 24%, transparent 28%); }
-.mark-cross { inset: 20%; background: linear-gradient(45deg, transparent 42%, #fff 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #fff 42% 58%, transparent 58%); }
-.ocean-sunk .mark-cross { filter: drop-shadow(0 0 1px #000); }
-.game-ocean .ocean-preview { background: var(--accent); box-shadow: inset 0 0 0 2px var(--text); }
-.game-ocean .ocean-invalid { background: repeating-linear-gradient(45deg, #d9480f 0 3px, var(--water) 3px 7px); box-shadow: inset 0 0 0 2px #d9480f; }
-.game-ocean .ocean-last { box-shadow: 0 0 0 2px var(--text); z-index: 3; }
-.game-ocean .ocean-selected { outline: 3px solid var(--accent); outline-offset: -1px; z-index: 4; }
-.ocean-selected::after { content: ''; position: absolute; z-index: 3; inset: 26%; border: 2px solid var(--text); border-radius: 50%; }
-.game-panel .game-ocean :focus-visible { outline-offset: 1px; z-index: 5; }
+/* Battleship: a night sea chart, a bold comic sea, or a map pinned to the whiteboard. */
+.game-battleship {
+  --water: #173a5c; --water-edge: #3d6f95; --hull: #cfd9ee; --hull-edge: #141a33; --hull-deck: #7d8cb3; --hull-sunk: #a35a72;
+  --burst: #ff7a3d; --burst-core: #ffe58a; --ripple: #cfeaff; --sheet: #101c3b; --axis: #b9c8ea; --select: #ffd58a;
+}
+[data-theme='heroes'] .game-battleship { --water: #3f8fe0; --water-edge: #0d1220; --hull: #e9eef5; --hull-edge: #0d1220; --hull-deck: #8e9bb0; --hull-sunk: #6c5663; --burst: #e8322f; --burst-core: #ffd23f; --ripple: #fff; --sheet: #fdf3d8; --axis: #0d1220; --select: #ffd23f; }
+[data-theme='office'] .game-battleship { --water: #eef6fa; --water-edge: #a9c8da; --hull: #5b7287; --hull-edge: #22303c; --hull-deck: #b7c6d2; --hull-sunk: #b56a6a; --burst: #c8362b; --burst-core: #f5c84b; --ripple: #2b6b92; --sheet: #fdfcf7; --axis: #4d5b66; --select: #245a8d; }
+
+.game-ocean { width: 100%; min-width: 0; margin: 0 auto; }
+:is(.stage, .bs-final) .game-ocean { max-width: none; }
+.game-ocean h4 { margin: 0 0 6px; font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: var(--t-m); text-align: center; }
+.game-ocean-grid { gap: 2px; box-sizing: border-box; padding: 4px 8px 8px 2px; background: var(--sheet); border-radius: var(--radius-m); box-shadow: var(--shadow-1); }
+.game-ocean-axis { color: var(--axis); font: 600 11px var(--font-body); }
+.game-ocean-cell { position: relative; overflow: visible; background: var(--water); border: 1px solid var(--water-edge); border-radius: 3px; }
+.game-ocean .ocean-ship, .game-ocean .ocean-sunk, .game-ocean .ocean-miss, .game-ocean .ocean-hit { background: var(--water); border-color: var(--water-edge); }
+.game-ocean .ocean-hit { border-color: var(--burst); }
+[data-theme='anime'] .game-ocean-grid { border: 2px solid #ffd58a80; }
+[data-theme='anime'] .game-ocean-cell { border-radius: 5px; }
+[data-theme='heroes'] .game-ocean-grid { border: 4px solid #0d1220; border-radius: 6px; box-shadow: 6px 6px 0 #0006; }
+[data-theme='heroes'] .game-ocean-cell { border-width: 1.5px; border-radius: 1px; }
+[data-theme='office'] .game-ocean-grid { gap: 0; border: 6px solid #c7ced4; border-radius: 6px; box-shadow: 0 2px 3px #0002, 0 14px 28px #3d27152e; }
+[data-theme='office'] .game-ocean-cell { border-width: .5px; border-radius: 0; }
+
+.hull, .mark { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* Reaches over the gap, so the pieces join into one ship. */
+.hull { z-index: 1; }
+.hull-h { left: -2px; width: calc(100% + 4px); }
+.hull-v { top: -2px; height: calc(100% + 4px); }
+.hull-body { fill: var(--hull); stroke: var(--hull-edge); stroke-width: 2; }
+.hull-middle .hull-body { stroke-dasharray: 44 24; }
+.hull-deck { fill: none; stroke: var(--hull-deck); stroke-width: 1.5; }
+.hull-turret { fill: var(--hull-deck); stroke: var(--hull-edge); stroke-width: 1.5; }
+.ocean-sunk .hull-body { fill: var(--hull-sunk); }
+.mark { z-index: 2; }
+.burst-outer { fill: var(--burst); stroke: var(--hull-edge); stroke-width: 1.5; stroke-linejoin: round; }
+.burst-core { fill: var(--burst-core); }
+.ripple-ring { fill: none; stroke: var(--ripple); stroke-width: 2.5; opacity: .75; }
+.ripple-dot { fill: var(--ripple); }
+.cross-edge, .cross-line { fill: none; stroke-linecap: round; }
+.cross-edge { stroke: var(--hull-edge); stroke-width: 8; }
+.cross-line { stroke: #fff; stroke-width: 4; }
+
+.game-ocean .ocean-preview { background: color-mix(in srgb, var(--select) 55%, var(--water)); box-shadow: inset 0 0 0 2px var(--select); }
+.game-ocean .ocean-invalid { background: repeating-linear-gradient(45deg, var(--burst) 0 3px, var(--water) 3px 7px); box-shadow: inset 0 0 0 2px var(--burst); }
+.game-ocean .ocean-last { box-shadow: 0 0 0 2px var(--select); z-index: 3; }
+.game-ocean .ocean-selected { outline: 3px solid var(--select); outline-offset: 0; z-index: 4; }
+.ocean-selected::after { content: ''; position: absolute; z-index: 3; inset: 24%; border: 2px solid var(--select); border-radius: 50%; }
+.game-panel .game-ocean button:hover:not(:disabled) { filter: none; transform: none; }
+.game-panel .game-ocean :focus-visible { outline: 3px solid var(--select); outline-offset: 1px; z-index: 5; }
 .ocean-last .mark-burst { animation: duel-burst .5s cubic-bezier(.2, 1.5, .4, 1) both; }
-.ocean-last.ocean-sunk .hull { animation: duel-sink .6s ease both; }
 @keyframes duel-burst { from { transform: scale(.2) rotate(-60deg); } }
-@keyframes duel-sink { from { background: var(--burst); } }
-.game-battleship .duel-fire { width: 100%; max-width: 300px; }
-.duel-count { margin: 6px 0 4px; font-size: .8rem; color: var(--muted); }
-.duel-tracker { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
-.duel-tracker li { position: relative; display: flex; gap: 1px; padding: 0 1px; }
-.duel-tracker i { width: 9px; height: 10px; background: var(--hull); }
-.duel-tracker i:first-child { border-radius: 8px 0 0 8px; }
-.duel-tracker i:last-child { border-radius: 0 8px 8px 0; }
-.duel-tracker .is-down i { background: transparent; border: 1px solid var(--muted); }
-.duel-tracker .is-down::after { content: ''; position: absolute; left: -2px; right: -2px; top: 4px; height: 2px; background: var(--text); transform: rotate(-12deg); }
-.duel-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 8px 0; padding: 0; list-style: none; font-size: .75rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ocean-last .mark-burst { animation: none; } }
+
+/* Two oceans: the one being fired at is the larger. */
+.stage .stage-board > .bs-oceans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; margin: 0; width: min(100%, calc((100dvh - var(--bar-h, 64px)) * 1.55)); }
+.stage.duel-solo .stage-board > .bs-oceans { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); width: min(100%, calc((100dvh - var(--bar-h, 64px) - 280px) * 1.7)); min-width: min(100%, 620px); }
+.stage.game-duo .stage-board > .bs-oceans { width: min(100%, calc((100dvh - var(--bar-h, 64px) - 250px) * 2.05)); min-width: min(100%, 620px); }
+.duel-side { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.duel-side:not(.duel-side-target) .game-ocean h4 { color: var(--muted); }
+.duel-side-target .game-ocean h4 { color: var(--text); }
+.stage .duel-fire { width: 100%; max-width: 320px; }
+.duel-count { margin: 0; font-size: var(--t-s); color: var(--muted); }
+.duel-tracker { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin: 0; padding: 0; list-style: none; }
+.duel-tracker li { display: flex; }
+.duel-tracker svg { overflow: visible; }
+.tracker-hull { fill: var(--hull); stroke: var(--hull-edge); stroke-width: 1.2; }
+.is-down .tracker-hull { fill: none; stroke: var(--muted); stroke-dasharray: 3 2; }
+.tracker-strike { stroke: var(--burst); stroke-width: 2.5; stroke-linecap: round; }
+.duel-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--t-s); color: var(--muted); }
 .duel-legend li { display: flex; align-items: center; gap: 6px; }
-.duel-legend b { position: relative; width: 18px; height: 18px; border-radius: 3px; background: var(--water); border: 1px solid var(--water-edge); }
-.duel-legend .key-ship { background: linear-gradient(var(--water) 17%, var(--hull) 17% 83%, var(--water) 83%); }
+.duel-legend b { position: relative; width: 22px; height: 22px; overflow: hidden; border-radius: 3px; background: var(--water); border: 1px solid var(--water-edge); }
 .duel-legend .key-sunk { background: var(--hull-sunk); }
-.duel-log { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .72rem; color: var(--muted); }
-.duel-log li { padding: 2px 9px; border: 1px solid var(--border); border-radius: 999px; }
+.duel-log { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.duel-log li { padding: 4px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); }
 .duel-log li:first-child { color: var(--text); border-color: var(--accent); }
-.duel-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
-.duel-bar h3 { font-size: 1.05rem; }
 .duel-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.game-battleship .game-solo-log { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin: 4px 0 0; }
-.duel-placement { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.duel-placement-board { min-width: 0; }
-.duel-placement-board .game-ocean { max-width: min(420px, max(280px, calc(100dvh - 390px))); }
-.duel-placement-board .game-hint { margin-top: 4px; }
-.duel-placement-controls { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.stage .game-solo-log { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; }
+.game-solo-log p { margin: 0; }
+
+/* Placing the fleet. */
+.stage.bs-place .stage-board > .bs-placing { width: 100%; }
+.bs-placing > h3 { margin: 0 0 var(--space-3); font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: var(--t-xl); text-align: center; }
+.bs-placing > h3:focus { outline: none; }
+.duel-placement { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); justify-content: center; gap: var(--space-5); align-items: start; }
+.duel-placement-board { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.duel-placement-board .game-ocean { max-width: min(560px, max(300px, calc(100dvh - var(--bar-h, 64px) - 280px))); }
+.duel-placement-board .game-hint { margin: 10px 0 0; padding: 4px 12px; color: var(--text); background: var(--surface); border: var(--edge); border-radius: var(--radius-s); font-size: var(--t-s); text-align: center; }
+[data-theme='office'] .stage.bs-place .of-prop-cork { display: none; }
+.duel-placement-controls { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); background: var(--surface); border: var(--edge); border-radius: var(--radius-m); box-shadow: var(--shadow-1); }
 .duel-placement-controls > * { margin: 0; }
-.duel-placement-controls .game-fleet-picker, .duel-placement-controls .game-duo-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
-.duel-placement-controls .game-fleet-picker button, .duel-placement-controls .game-duo-actions button { min-height: 40px; padding: 6px 8px; font-size: .78rem; }
-.duel-placement-controls .game-status { min-height: 0; margin: 0; padding: 6px 10px; }
-.duel-placement-controls .game-metrics { padding: 4px; }
-.duel-placement-controls .game-metric { flex-basis: 60px; }
-@media (max-width: 760px) {
-  .duel-placement { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .duel-placement-board .game-ocean { max-width: 400px; }
-  .game-oceans { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .game-ocean { max-width: 400px; }
-  .duel-solo .duel-side-target { order: -1; }
-  .duel-placement-controls .game-metrics { order: 1; }
-  .game-battleship .game-solo-log { font-size: .8rem; }
-  .game-battleship .game-solo-log p { margin: 0; }
-  .duel-solo .duel-side-own .game-ocean { max-width: 260px; }
+.duel-placement-controls .game-fleet-picker, .duel-placement-controls .game-duo-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.duel-placement-controls :is(.game-fleet-picker, .game-duo-actions) button { min-width: 0; min-height: 44px; padding-inline: 8px; font-size: var(--t-s); }
+.game-fleet-picker button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.duel-placement-controls .game-status { min-height: 0; margin: 0; }
+.bs-level { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-weight: 650; }
+
+/* Setup preview and the final boards. */
+.bs-preview { width: min(100%, 340px); margin: 0 auto; }
+.bs-art { display: block; width: 100%; height: auto; }
+.bs-art-sheet { fill: var(--sheet); }
+.bs-art-water { fill: var(--water); stroke: var(--water-edge); stroke-width: 1.5; }
+.bs-art .hull, .bs-art .mark { position: static; width: 40px; height: 40px; }
+[data-theme='office'] .bs-art-water { rx: 0; }
+.bs-final { display: flex; flex-direction: column; gap: 8px; width: min(100%, max(320px, 200dvh - 1340px)); margin-inline: auto; }
+.bs-final .game-oceans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.bs-final .game-ocean { margin: 0; }
+.bs-final .game-ocean-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 1px; padding: 5px; }
+.bs-final .game-ocean-axis { display: none; }
+.bs-final .game-ocean-grid > span[aria-hidden='true'] { display: none; }
+.bs-final .game-ocean h4 { font-size: var(--t-s); }
+
+/* A short desktop window: the side column gives way before the page has to scroll. */
+@media (min-width: 901px) and (max-height: 1000px) {
+  .stage.game-battleship .player-card { flex-direction: row; justify-content: flex-start; gap: var(--space-3); padding: 10px 14px; text-align: left; }
+  .stage.game-battleship .player-card-token { width: 36px; height: 36px; }
+  .stage.game-battleship .duel-log li:nth-child(n+3) { display: none; }
+  [data-theme='anime'] .stage.game-battleship .player-card { padding-top: 28px; }
+  .stage.game-battleship.bs-place > .companion-slot { display: none; }
+}
+
+@media (max-width: 900px) {
+  .duel-placement { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .duel-placement-board .game-ocean { max-width: 480px; }
+  /* The board being fired at comes first on a narrow screen. */
+  .stage.game-battleship .stage-board > .bs-oceans { grid-template-columns: minmax(0, 1fr); width: min(100%, 480px); min-width: 0; }
+  .duel-side-target { order: -1; }
+  .duel-side-own .game-ocean, .stage.game-duo .duel-side:not(.duel-side-target) .game-ocean { max-width: 300px; }
+}
+
+/* A tablet held upright has room for the two oceans side by side. */
+@media (min-width: 700px) and (max-width: 900px) {
+  .stage.game-battleship .stage-board > .bs-oceans { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); width: 100%; }
+  .stage.game-duo .stage-board > .bs-oceans { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .stage.game-battleship .duel-side-target { order: 0; }
+  .stage.game-battleship .duel-side .game-ocean { max-width: none; }
 }

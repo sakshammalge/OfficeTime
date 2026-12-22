@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getKit, registerKit } from '../themes/kit'
 import { GamePanel } from './GamePanel'
 import { Bollywood } from './lazy-games'
 import type { GameId } from './GamePanel'
@@ -27,7 +28,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
-function render(game: GameId, bests: Record<string, number> = {}, category: string | null = 'Bollywood') {
+function render(game: GameId, bests: Record<string, number> = {}, category: string | null = 'Bollywood', rounds = '3') {
   const onMode = vi.fn()
   const onRecord = vi.fn()
   const onBack = vi.fn()
@@ -35,9 +36,21 @@ function render(game: GameId, bests: Record<string, number> = {}, category: stri
   const onRestart = vi.fn()
   const onActivity = vi.fn()
   act(() => root.render(<GamePanel game={game} bests={bests} onRecord={onRecord} onBack={onBack} onResult={onResult} onRestart={onRestart} onActivity={onActivity} onMode={onMode} />))
-  if (['bollywood', 'hangman', 'battleship'].includes(game)) click(button('Play with a friend · pass & play'))
-  if (game === 'bollywood' && category) click(button(category))
+  if (game === 'bollywood' && category) passAndPlay(category)
+  else if (game === 'hangman') passAndPlay(rounds)
+  else if (game === 'battleship') passAndPlay()
   return { onRecord, onBack, onResult, onRestart, onActivity, onMode }
+}
+// Pass and play is chosen on each game's setup, then started.
+function passAndPlay(option?: string) {
+  click(labelled('Pass and play'))
+  if (option) click(labelled(option))
+  click(button('Start game'))
+}
+function labelled(label: string) {
+  const result = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+  if (!result) throw new Error(`Missing button: ${label}`)
+  return result
 }
 function button(text: string) {
   const result = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes(text))
@@ -84,10 +97,7 @@ function submitForm() {
 
 describe('Hangman match flow', () => {
   function start(rounds = '1') {
-    const callbacks = render('hangman')
-    setField('select', rounds)
-    submitForm()
-    return callbacks
+    return render('hangman', {}, null, rounds)
   }
   function enterWord(word: string, setter = 1) {
     click(button(`I am Player ${setter} - ready`))
@@ -115,8 +125,7 @@ describe('Hangman match flow', () => {
       click(button(turn === 3 ? 'Show match result' : 'Continue - next word'))
     }
     expect(container.textContent).toContain("It's a draw!")
-    expect(container.querySelectorAll('.game-metric strong')[1].textContent).toBe('2 points')
-    expect(container.querySelectorAll('.game-metric strong')[2].textContent).toBe('2 points')
+    expect(Array.from(container.querySelectorAll('.stat-card strong, .result-screen dd')).map(el => el.textContent).filter(text => text === '2')).toHaveLength(2)
     expect(container.querySelector('.game-hangman-board')).toBeNull()
     expect(onResult).toHaveBeenCalledExactlyOnceWith({ id: expect.any(String), game: 'hangman', outcome: 'draw' })
     expect(JSON.stringify(onResult.mock.calls)).not.toContain('CAT')
@@ -146,21 +155,20 @@ describe('Hangman match flow', () => {
     expect(container.querySelector('[role="status"]')!.textContent).toContain('5 wrong guesses left')
     for (const letter of ['C', 'D', 'E', 'F', 'G']) click(labelledButton(`Guess ${letter}`))
     expect(container.querySelector('[role="status"]')!.textContent).toContain('No point awarded')
-    expect(container.querySelectorAll('.game-metric strong')[2].textContent).toBe('0 points')
+    expect(container.querySelectorAll('.hm-points')[1].textContent).toBe('0 points')
     click(button('Continue - next word'))
     enterWord('cat', 2)
     for (const letter of ['C', 'A', 'T']) click(labelledButton(`Guess ${letter}`))
     click(button('Show match result'))
     expect(container.textContent).toContain('Player 1 wins Hangman!')
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
+    click(labelled('Pass and play'))
     expect(confirm).not.toHaveBeenCalled()
-    expect(container.querySelector('select')!.value).toBe('3')
+    expect(labelled('3').getAttribute('aria-pressed')).toBe('true')
   })
   it('protects an active secret from restart/leave and clears it after confirmed restart', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const { onBack } = render('hangman')
-    submitForm()
     click(button('I am Player 1 - ready'))
     setField('input', 'kumquat')
     click(button('Restart'))
@@ -170,13 +178,17 @@ describe('Hangman match flow', () => {
     expect(container.querySelector('input')!.value).toBe('kumquat')
     confirm.mockReturnValue(true)
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
+    passAndPlay()
     expect(container.querySelector('input')).toBeNull()
     expect(container.textContent).not.toContain('kumquat')
   })
 })
 
 describe('Battleship match flow', () => {
+  // The painted backdrop is about a thousand SVG nodes that jsdom parses again on every screen of a full match.
+  const painted = getKit('anime')!
+  beforeEach(() => registerKit('anime', { ...painted, Backdrop: () => null }))
+  afterEach(() => registerKit('anime', painted))
   function cell(grid: string, coordinate: string) {
     const ocean = Array.from(container.querySelectorAll('.game-ocean')).find(element => element.getAttribute('aria-label') === grid)!
     const button = Array.from(ocean.querySelectorAll('button')).find(element => element.getAttribute('aria-label')?.startsWith(`${coordinate}:`))
@@ -190,7 +202,6 @@ describe('Battleship match flow', () => {
   }
   function start() {
     const callbacks = render('battleship')
-    click(button('Start Battleship match'))
     click(button('I am Player 1 - ready'))
     placeFleet()
     click(button('I am Player 2 - ready'))
@@ -210,7 +221,6 @@ describe('Battleship match flow', () => {
   it('validates placement, supports rotation/reposition/removal and keyboard cells, and protects active layouts', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const { onBack } = render('battleship')
-    click(button('Start Battleship match'))
     click(button('I am Player 1 - ready'))
     expect(button('Lock fleet and pass device').disabled).toBe(true)
     click(cell('Your placement ocean', 'A10'))
@@ -236,9 +246,9 @@ describe('Battleship match flow', () => {
     expect(onBack).not.toHaveBeenCalled()
     confirm.mockReturnValue(true)
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
+    passAndPlay()
     expect(container.querySelectorAll('.game-ocean-cell')).toHaveLength(0)
-    expect(container.textContent).toContain('Start Battleship match')
+    expect(container.textContent).toContain('Pass to Player 1')
   })
   it('keeps both fleets hidden in fixed player order, switches the targeting board, and resolves full victory', () => {
     const { onResult } = start()
@@ -286,8 +296,8 @@ describe('Battleship match flow', () => {
     expect(container.querySelectorAll('.game-ocean')).toHaveLength(2)
     expect(container.querySelector('[role="status"]')!.textContent).toContain('All five enemy ships have been sunk')
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
-    expect(container.textContent).toContain('Start Battleship match')
+    passAndPlay()
+    expect(container.textContent).toContain('Pass to Player 1')
     expect(container.querySelector('.game-ocean')).toBeNull()
   })
 })
@@ -322,9 +332,9 @@ describe('Whodunit category rounds', () => {
     ['Harry Potter', 'Harry Potter', 'Severus Snape'],
   ])('offers exactly 40 unique candidates from %s and plays a complete round', (category, first, second) => {
     render('bollywood', {}, null)
-    expect(container.querySelectorAll('.game-category')).toHaveLength(5)
+    expect(['Bollywood', 'Cricketers', 'Superheroes from movies', 'Sitcom Characters', 'Harry Potter'].filter(label => container.querySelector(`button[aria-label="${label}"]`))).toHaveLength(5)
     expect(container.querySelectorAll('.game-star')).toHaveLength(0)
-    click(button(category))
+    passAndPlay(category)
     click(button('I am Player 1 - ready'))
     const names = Array.from(container.querySelectorAll('.game-star strong')).map(el => el.textContent)
     expect(names).toHaveLength(40)
@@ -356,10 +366,10 @@ describe('Whodunit category rounds', () => {
     click(button('Confirm final guess'))
     expect(container.textContent).toContain('Player 1 wins!')
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
-    expect(container.querySelectorAll('.game-category')).toHaveLength(5)
+    click(labelled('Pass and play'))
+    expect(['Bollywood', 'Cricketers', 'Superheroes from movies', 'Sitcom Characters', 'Harry Potter'].filter(label => container.querySelector(`button[aria-label="${label}"]`))).toHaveLength(5)
     expect(container.querySelectorAll('.game-star')).toHaveLength(0)
-    click(button(category === 'Cricketers' ? 'Sitcom Characters' : 'Cricketers'))
+    passAndPlay(category === 'Cricketers' ? 'Sitcom Characters' : 'Cricketers')
     click(button('I am Player 1 - ready'))
     expect(container.querySelectorAll('.game-star[aria-pressed="true"]')).toHaveLength(0)
   })
@@ -385,8 +395,7 @@ describe('Whodunit category rounds', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     random.mockReturnValue(0)
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
-    click(button('Bollywood'))
+    passAndPlay('Bollywood')
     click(button('I am Player 1 - ready'))
     const second = order()
     expect(second).not.toEqual(first)
@@ -436,9 +445,8 @@ describe('Whodunit category rounds', () => {
     expect(JSON.stringify(onResult.mock.calls)).not.toContain('Shah Rukh Khan')
     const confirm = vi.spyOn(window, 'confirm')
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
+    passAndPlay('Bollywood')
     expect(confirm).not.toHaveBeenCalled()
-    click(button('Bollywood'))
     expect(container.textContent).toContain('Pass to Player 1')
     expect(container.querySelectorAll('.game-star')).toHaveLength(0)
   })
@@ -488,16 +496,15 @@ describe('Whodunit category rounds', () => {
     expect(container.querySelector('[role="status"]')!.textContent).toContain(`wrong final guess gives Player ${3 - guesser} the win`)
     expect(container.textContent).not.toContain('wins!')
     click(button('Confirm final guess'))
-    expect(container.querySelector('h3')!.textContent).toBe(`Player ${3 - guesser} wins!`)
+    expect(container.querySelector('h2')!.textContent).toBe(`Player ${3 - guesser} wins!`)
     expect(container.textContent).toContain(`Player ${guesser} guessed Ranbir Kapoor incorrectly`)
     expect(container.querySelectorAll('.game-star')).toHaveLength(0)
     expect(container.querySelector('.game-bollywood-reveal')!.textContent).toContain('Player 1 chose Shah Rukh Khan')
     expect(container.querySelector('.game-bollywood-reveal')!.textContent).toContain('Player 2 chose Deepika Padukone')
     const confirm = vi.spyOn(window, 'confirm')
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
+    passAndPlay('Bollywood')
     expect(confirm).not.toHaveBeenCalled()
-    click(button('Bollywood'))
     expect(container.querySelector('h3')!.textContent).toBe('Pass to Player 1')
     expect(container.querySelector('.game-bollywood-reveal')).toBeNull()
   })
@@ -514,8 +521,7 @@ describe('Whodunit category rounds', () => {
     expect(namedButton('Select Alia Bhatt').getAttribute('aria-pressed')).toBe('true')
     confirm.mockReturnValue(true)
     click(button('Restart'))
-    click(button('Play with a friend · pass & play'))
-    click(button('Bollywood'))
+    passAndPlay('Bollywood')
     click(button('I am Player 1 - ready'))
     expect(container.querySelectorAll('.game-star[aria-pressed="true"]')).toHaveLength(0)
   })
@@ -641,7 +647,7 @@ describe('reaction challenge', () => {
     click(pad)
     expect(status()).toBe('Wait for GO…. Not yet. Let the signal come to you.')
     click(pad)
-    expect(status()).toBe('A little too eager. False start — no record saved. Tap to retry.')
+    expect(status()).toBe('A little too eager. False start, no record saved. Tap to retry.')
     expect(pad.textContent).toContain('too eager')
     expect(onRecord).not.toHaveBeenCalled()
     expect(onResult).not.toHaveBeenCalled()
@@ -756,6 +762,7 @@ describe('hidden stopwatch challenge', () => {
     advance(1000)
     click(button('Stop'))
     expect(onRecord).toHaveBeenCalledExactlyOnceWith('stopwatchErrorMs', 0, 'min')
+    advance(0) // jsdom queues a selectionchange when the result takes focus
     expect(vi.getTimerCount()).toBe(0)
   })
 })
@@ -799,51 +806,57 @@ describe('computer turn lifecycle', () => {
   it('blocks extra human moves while thinking and cancels the computer on restart', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { onRecord } = render('tictactoe')
+    click(button('Start game'))
     const squares = () => Array.from(container.querySelectorAll<HTMLButtonElement>('.game-ttt-cell'))
     click(squares()[0])
     click(squares()[1])
-    expect(squares().filter(square => square.textContent === '✕')).toHaveLength(1)
+    const marked = (mark: string) => squares().filter(square => square.getAttribute('aria-label')!.endsWith(`: ${mark}`))
+    expect(marked('X')).toHaveLength(1)
     expect(squares().every(square => square.disabled)).toBe(true)
     click(button('Restart'))
     advance(1000)
-    expect(squares().every(square => !square.disabled && !square.textContent)).toBe(true)
+    click(button('Start game'))
+    expect(squares().every(square => !square.disabled && square.getAttribute('aria-label')!.endsWith(': empty'))).toBe(true)
     expect(onRecord).not.toHaveBeenCalled()
     click(squares()[0])
     advance(350)
-    expect(squares()[4].textContent).toBe('◯')
+    expect(marked('O')).toEqual([squares()[4]])
     expect(squares()[1].disabled).toBe(false)
   })
 })
 
-describe('Opponent chooser', () => {
-  it.each(['bollywood', 'hangman', 'battleship'] as const)('opens %s with the opponent choice first', game => {
+describe('Opponent choice on the setup', () => {
+  it.each([['bollywood', 'Set up Whodunit'], ['hangman', 'Set up Hangman'], ['battleship', 'Set up Battleship']] as const)('opens %s on its one setup screen', (game, title) => {
     const onMode = vi.fn()
     act(() => root.render(<GamePanel game={game} bests={{}} onRecord={vi.fn()} onBack={vi.fn()} onMode={onMode} />))
-    expect(container.querySelector('h3')?.textContent).toBe('Who are you playing against?')
-    expect(document.activeElement).toBe(container.querySelector('h3'))
-    expect(labelledButton('Play with a friend · pass & play').textContent).toContain('Two players share this screen')
-    expect(labelledButton('Play vs computer').textContent).toContain('against the computer')
-    expect(container.textContent).not.toContain('Choose a Whodunit category')
+    expect(container.querySelector('h2')?.textContent).toBe(title)
+    expect(document.activeElement).toBe(container.querySelector('h2'))
+    expect(labelled('Pass and play').textContent).toContain('share this screen')
+    expect(labelled('Against the computer').textContent).toContain('On your own')
+    expect(labelled('Online with friends')).toBeTruthy()
+    expect(Array.from(container.querySelectorAll('button')).some(element => element.textContent?.includes('Restart'))).toBe(false)
     expect(onMode).not.toHaveBeenCalled()
   })
   it('reports duo and solo choices and renders the solo screen', () => {
     const { onMode } = render('hangman')
     expect(onMode).toHaveBeenLastCalledWith('duo')
     act(() => root.render(<GamePanel key="solo" game="battleship" bests={{}} onRecord={vi.fn()} onBack={vi.fn()} onMode={onMode} />))
-    click(button('Play vs computer'))
+    click(labelled('Against the computer'))
+    click(button('Start game'))
     expect(onMode).toHaveBeenLastCalledWith('solo')
     expect(container.textContent).not.toContain('coming soon')
     expect(button('Random layout')).toBeTruthy()
   })
-  it('returns to the chooser on restart and reports no mode', () => {
+  it('returns to the setup on restart and reports no mode', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { onMode, onRestart } = render('battleship')
     click(button('Restart'))
     expect(onRestart).toHaveBeenCalledOnce()
     expect(onMode).toHaveBeenLastCalledWith(null)
-    expect(container.textContent).toContain('Who are you playing against?')
+    expect(container.querySelector('h2')!.textContent).toBe('Set up Battleship')
   })
   it('does not offer an opponent choice for solo-only games', () => {
     act(() => root.render(<GamePanel game="memory" bests={{}} onRecord={vi.fn()} onBack={vi.fn()} />))
-    expect(container.textContent).not.toContain('Who are you playing against?')
+    expect(container.textContent).not.toContain('Who you play')
   })
 })

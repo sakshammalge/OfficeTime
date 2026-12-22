@@ -35,7 +35,7 @@ function button(text: string) {
 }
 function click(element: HTMLElement) { act(() => element.click()) }
 function metric(label: string) {
-  const item = Array.from(container.querySelectorAll('.game-metric')).find(element => element.textContent?.startsWith(label))
+  const item = Array.from(container.querySelectorAll('.stat-card')).find(element => element.textContent?.startsWith(label))
   return item?.querySelector('strong')?.textContent
 }
 function start(category = 'Sitcom Characters') {
@@ -43,8 +43,9 @@ function start(category = 'Sitcom Characters') {
   const onResult = vi.fn()
   const moments: PlayMoment[] = []
   act(() => root.render(<GamePanel game="bollywood" bests={{}} onRecord={onRecord} onBack={vi.fn()} onResult={onResult} onMoment={moment => moments.push(moment)} />))
-  click(button('Play vs computer'))
+  click(button('Against the computer'))
   click(button(category))
+  click(button('Start game'))
   return { onRecord, onResult, moments }
 }
 const sitcom = (fields: Partial<Extract<PlayMoment, { game: 'bollywood' }>>): PlayMoment =>

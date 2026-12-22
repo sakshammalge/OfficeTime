@@ -6,7 +6,7 @@ import type { RoomGame } from './protocol'
 export { readName, writeName } from '../poker/session' // one nickname for everything online
 export type RoomSeat = { code: string; token: string }
 // The arcade calls Whodunit 'bollywood'; the protocol calls it 'whodunit'.
-export const ARCADE_ID = { battleship: 'battleship', hangman: 'hangman', whodunit: 'bollywood' } as const
+export const ARCADE_ID = { battleship: 'battleship', hangman: 'hangman', whodunit: 'bollywood', fourrow: 'fourrow', dots: 'dots' } as const
 
 const key = (game: RoomGame) => `office-sidequests:room:${game}`
 

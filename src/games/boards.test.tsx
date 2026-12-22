@@ -88,7 +88,7 @@ describe('2048 undo', () => {
     act(() => root.render(<Puzzle {...callbacks} />))
     const board = container.querySelector('.game-puzzle')!
     const values = () => Array.from(board.children).map(tile => tile.textContent).join()
-    const score = () => container.querySelector('.game-metric strong')!.textContent
+    const score = () => container.querySelector('.stat-card-value')!.textContent
     expect(button('Undo (3 left)').disabled).toBe(true)
     const seen: string[] = []
     for (const name of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
@@ -123,6 +123,8 @@ describe('memory sizes', () => {
     expect(container.querySelector('[role="status"]')!.textContent).toContain(`All ${pairs} pairs`)
     expect(callbacks.onRecord).toHaveBeenCalledWith(memorySizes[size].moves, pairs, 'min')
     expect(callbacks.onRecord).toHaveBeenCalledWith(memorySizes[size].time, expect.any(Number), 'max')
+    // The last pair stays in view for a moment before the results.
+    act(() => { vi.advanceTimersByTime(900) })
     expect(container.textContent).toContain('New personal best')
     expect(container.querySelector('[aria-label="3 of 3 stars"]')).not.toBeNull()
     click(button('Classic'))

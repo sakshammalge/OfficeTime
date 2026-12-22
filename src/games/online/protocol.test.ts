@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { dots, fourrow, room } from './test-rooms.ts'
 import {
   QUESTION_MAX, ROOM_MAX_FRAME_CHARS, isRoomSettings, isRoomView, normalizeQuestion, parseRoomClientFrame, parseRoomServerMessage,
 } from './protocol.ts'
@@ -21,6 +22,8 @@ const good: RoomClientMessage[] = [
   { type: 'fire', match: 1, seq: 2, cell: 99 }, { type: 'word', match: 1, seq: 0, word: 'ice cream' }, { type: 'letter', match: 1, turn: 1, letter: 'Q' },
   { type: 'skip', match: 1, seq: 3 }, { type: 'pick', match: 1, candidate: 'Rekha' }, { type: 'ask', match: 1, seq: 2, question: 'Is it tall?' },
   { type: 'answer', match: 1, seq: 3, answer: 'unsure' }, { type: 'guess', match: 1, seq: 4, candidate: 'Kajol' },
+  { type: 'create', game: 'fourrow', name: 'Ann', settings: {} }, { type: 'create', game: 'dots', name: 'Ann', settings: { size: 'large' } },
+  { type: 'settings', settings: { size: 'small' } }, { type: 'drop', match: 1, seq: 0, column: 6 }, { type: 'line', match: 1, seq: 0, edge: 111 },
 ]
 
 describe('client messages', () => {
@@ -52,6 +55,9 @@ describe('client messages', () => {
       { type: 'place', match: 1, fleet: [{ id: 'carrier', cells: [1], more: 1 }] }, { type: 'place', match: 1, fleet: Array(6).fill(fleet[4]) },
       { type: 'ask', match: 1, seq: 0, question: '\u200b \u202e' }, { type: 'ask', match: 1, seq: 0, question: 'a'.repeat(QUESTION_MAX + 1) },
       { type: 'answer', match: 1, seq: 0, answer: 'maybe' }, { type: 'pick', match: 1, candidate: 'x'.repeat(101) },
+      { type: 'create', game: 'dots', name: 'A', settings: {} }, { type: 'create', game: 'dots', name: 'A', settings: { size: 'huge' } },
+      { type: 'create', game: 'dots', name: 'A', settings: { size: 'constructor' } }, { type: 'create', game: 'fourrow', name: 'A', settings: { size: 'small' } },
+      { type: 'drop', match: 1, seq: 0, column: 7 }, { type: 'drop', match: 1, seq: 0, column: -1 }, { type: 'line', match: 1, seq: 0, edge: 112 }, { type: 'line', match: 1, seq: 0, edge: '1' },
     ]
     for (const message of bad) expect(frame(message).ok, JSON.stringify(message)).toBe(false)
     expect(parseRoomClientFrame('{').ok).toBe(false)
@@ -89,5 +95,26 @@ describe('server messages', () => {
     expect(parseRoomServerMessage({ type: 'error', code: 'nope', message: 'x' }).ok).toBe(false)
     expect(parseRoomServerMessage({ type: 'closed', reason: 'bye' }).ok).toBe(true)
     expect(parseRoomServerMessage({ type: 'pong' }).ok).toBe(true)
+  })
+})
+
+describe('grid game views', () => {
+  const four = (board: object) => isRoomView(room({ game: 'fourrow', board: board as RoomView['board'] }))
+  const boxes = (board: object) => isRoomView(room({ game: 'dots', settings: { size: 'small' }, board: board as RoomView['board'] }))
+
+  it('holds four in a row to 42 cells of seats', () => {
+    expect(four(fourrow())).toBe(true)
+    for (const bad of [{ cells: Array(41).fill(null) }, { cells: Array(42).fill(8) }, { last: 42 }, { line: [42] }, { turn: -1 }, { first: null }, { extra: 1 }])
+      expect(four({ ...fourrow(), ...bad }), JSON.stringify(bad)).toBe(false)
+  })
+
+  it('holds dots and boxes to the size of its grid and its slots', () => {
+    expect(boxes(dots())).toBe(true)
+    expect(boxes(dots({ size: 'large', edges: Array(112).fill(1), boxes: Array(49).fill(0), last: 111 }))).toBe(true)
+    const slot = dots().slots[0]
+    for (const bad of [
+      { size: 'medium' }, { size: 'constructor' }, { edges: Array(23).fill(null) }, { boxes: Array(10).fill(null) }, { edges: Array(24).fill(2) }, { turn: 2 }, { last: 24 },
+      { slots: [slot] }, { slots: Array(7).fill(slot) }, { slots: [slot, { ...slot, boxes: 10 }] }, { slots: [slot, { ...slot, token: 't' }] },
+    ]) expect(boxes({ ...dots(), ...bad }), JSON.stringify(bad)).toBe(false)
   })
 })

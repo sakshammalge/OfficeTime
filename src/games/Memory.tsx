@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { canFlipCard, memorySizes, memoryStars, shuffled } from './rules'
 import type { MemorySize } from './rules'
-import { Choice, HowToPlay, Metric, ResultCard } from './shared'
+import { Segmented } from '../ui'
+import { ResultScreen } from './frame/ResultScreen'
+import { Stage } from './frame/Stage'
+import { StatCard } from './frame/StatCard'
+import { CardBack, CardFace, Star } from './memory-art'
+import { useLinger } from './retro/useLinger'
+import { useThemeName } from './retro/theme'
+import { HowToPlay } from './shared'
 import { replaceRecord } from './controls'
 import type { GameProps } from './shared'
+import './retro/solo.css'
 import './boards.css'
 
-const symbols = [
-  { icon: '✦', name: 'Starlight' }, { icon: '☀', name: 'Sunrise' },
-  { icon: '☾', name: 'Moonbeam' }, { icon: '♧', name: 'Lucky clover' },
-  { icon: '⚡', name: 'Spark' }, { icon: '❀', name: 'Blossom' },
-  { icon: '◆', name: 'Crystal' }, { icon: '♡', name: 'Kind heart' },
-  { icon: '♫', name: 'Melody' }, { icon: '▲', name: 'Summit' },
-  { icon: '☂', name: 'Umbrella' }, { icon: '⚓', name: 'Anchor' },
-]
+// Drawn in memory-art.tsx in this order.
+const symbols = ['Starlight', 'Sunrise', 'Moonbeam', 'Lucky clover', 'Spark', 'Blossom', 'Crystal', 'Kind heart', 'Melody', 'Summit', 'Umbrella', 'Anchor']
+  .map((name, art) => ({ name, art }))
 const sizeOptions = [
   { id: 'quick', label: 'Quick', hint: '6 pairs' },
   { id: 'classic', label: 'Classic', hint: '8 pairs' },
@@ -44,8 +47,9 @@ export function Memory({ bests, onRecord, onActive, onComplete, onActivity, onRe
   const matchedRef = useRef<number[]>([])
   const locked = useRef(false)
   const mismatch = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const summary = useRef<HTMLDivElement>(null)
   const config = memorySizes[size]
+  const ended = useLinger(!!result)
+  const theme = useThemeName()
 
   useEffect(() => {
     onActive(false)
@@ -59,7 +63,6 @@ export function Memory({ bests, onRecord, onActive, onComplete, onActivity, onRe
     const timer = setInterval(() => setElapsed((Date.now() - started.current) / 1000), 100)
     return () => clearInterval(timer)
   }, [running])
-  useEffect(() => { if (result) summary.current?.scrollIntoView?.({ block: 'nearest' }) }, [result])
 
   function choose(next: MemorySize) {
     if (next === size || (started.current && !result)) return
@@ -103,7 +106,7 @@ export function Memory({ bests, onRecord, onActive, onComplete, onActivity, onRe
         const oldTime = bests[config.time]
         const newBest = !oldMoves || nextMoves < oldMoves
           || (nextMoves === oldMoves && (!oldTime || time < oldTime))
-        setResult({ moves: nextMoves, time, newBest, best: newBest ? `${nextMoves} moves · ${time}s` : `${oldMoves} moves · ${oldTime ?? '—'}s` })
+        setResult({ moves: nextMoves, time, newBest, best: newBest ? `${nextMoves} moves, ${time}s` : `${oldMoves} moves, ${oldTime ?? 0}s` })
         if (newBest) {
           onRecord(config.moves, nextMoves, 'min')
           replaceRecord(onRecord, bests, config.time, time)
@@ -127,45 +130,45 @@ export function Memory({ bests, onRecord, onActive, onComplete, onActivity, onRe
   }
 
   const stars = result ? memoryStars(result.moves, config.pairs) : 0
-  return <div className="game-content boards-game">
-    <div className="game-metrics boards-metrics">
-      <Metric label="Moves" value={moves} /><Metric label="Time" value={`${elapsed.toFixed(1)}s`} />
-      <Metric label="Pairs" value={`${matched.length / 2} / ${config.pairs}`} />
-      <Metric label="Best" value={bests[config.moves] ? `${bests[config.moves]} moves · ${bests[config.time] ?? '—'}s` : 'Fresh start'} />
-    </div>
-    <div className={`boards-play boards-memory-${size}`}>
-      <div className="boards-top">
-        <Choice label="Board" value={size} options={sizeOptions} onChange={choose} disabled={moves + selected.length + matched.length > 0 && !result} />
-        <p className="game-status" role="status">{message}</p>
-      </div>
-      <div className="boards-stage">
-        <div className="game-memory" aria-label="Memory cards">
-          {deck.map((card, index) => {
-            const found = matched.includes(index)
-            const visible = found || selected.includes(index)
-            const state = `${visible ? 'game-card-open' : ''} ${found ? 'game-card-matched' : ''} ${resolving && selected.includes(index) ? 'boards-card-miss' : ''}`
-            return <button type="button" className={`game-memory-card ${state}`}
-              key={`${size}-${index}`} onClick={() => flip(index)} disabled={found || selected.includes(index) || resolving}
-              aria-label={`Card ${index + 1}: ${visible ? card.name : 'face down'}`}>
-              <span className="boards-flip" aria-hidden="true">
-                <span className="boards-face boards-back">✧</span>
-                <span className={`boards-face boards-front ${visible ? `boards-tint-${symbols.indexOf(card)}` : ''}`}>
-                  {visible && <><b>{card.icon}</b><small>{found ? 'PAIRED' : card.name}</small></>}
-                </span>
-              </span>
-            </button>
-          })}
-        </div>
-      </div>
-      <div className="boards-bottom">
-        {result && <div ref={summary}>
-          <ResultCard title="All pairs found" newBest={result.newBest} onReplay={onReplay} onExit={onExit}
-            stats={[{ label: 'Moves', value: result.moves }, { label: 'Time', value: `${result.time}s` }, { label: 'Best', value: result.best }]}>
-            <p className="boards-stars" role="img" aria-label={`${stars} of 3 stars`}>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</p>
-          </ResultCard>
-        </div>}
-        <HowToPlay><p>Find all {config.pairs} matching pairs. Two flips make one move. Fewer moves wins; time breaks a tie. Pick a board size before your first flip.</p></HowToPlay>
-      </div>
-    </div>
-  </div>
+  const help = <HowToPlay><p>Find all {config.pairs} matching pairs. Two flips make one move. Fewer moves wins; time breaks a tie. Pick a board size before your first flip.</p></HowToPlay>
+  const sizes = (hideLabel?: boolean) => <Segmented hideLabel={hideLabel} label="Board" className="solo-segmented" value={size} options={sizeOptions} onChange={choose} disabled={moves + selected.length + matched.length > 0 && !result} />
+
+  if (ended && result) return <>
+    <ResultScreen game="memory" outcome="done" status={message} title="All pairs found" newBest={result.newBest}
+      detail={`Your best: ${result.best}.`}
+      stats={[{ label: 'Moves', value: result.moves }, { label: 'Time', value: `${result.time}s` }, { label: 'Pairs', value: config.pairs }]}
+      primary={{ label: 'Play again', icon: 'restart', onClick: () => onReplay?.() }}
+      actions={onExit ? [{ label: 'Back to arcade', icon: 'grid', onClick: onExit }] : []}>
+      <p className="boards-stars" role="img" aria-label={`${stars} of 3 stars`}>{[0, 1, 2].map(i => <Star key={i} on={i < stars} />)}</p>
+      {sizes(true)}
+    </ResultScreen>
+    {help}
+  </>
+
+  return <Stage game="memory" className={`game-content solo memory-game boards-memory-${size}`} ratio={size === 'big' ? 1.5 : size === 'quick' ? 4 / 3 : 1}
+    left={<>
+      <StatCard label="Moves" value={moves} /><StatCard label="Time" value={`${elapsed.toFixed(1)}s`} />
+      <StatCard label="Pairs" value={`${matched.length / 2} of ${config.pairs}`} />
+      <StatCard label="Best" value={bests[config.moves] ? `${bests[config.moves]} moves` : 'None yet'} detail={bests[config.moves] && bests[config.time] ? `${bests[config.time]}s` : undefined} />
+    </>}
+    right={sizes()}
+    status={<p className="game-status" role="status">{message}</p>}
+    board={<div className="game-memory" aria-label="Memory cards">
+      {deck.map((card, index) => {
+        const found = matched.includes(index)
+        const visible = found || selected.includes(index)
+        const state = `${visible ? 'game-card-open' : ''} ${found ? 'game-card-matched' : ''} ${resolving && selected.includes(index) ? 'boards-card-miss' : ''}`
+        return <button type="button" className={`game-memory-card ${state}`}
+          key={`${size}-${index}`} onClick={() => flip(index)} disabled={found || selected.includes(index) || resolving}
+          aria-label={`Card ${index + 1}: ${visible ? card.name : 'face down'}`}>
+          <span className="boards-flip" aria-hidden="true">
+            <span className="boards-face boards-back"><CardBack theme={theme} /></span>
+            <span className={`boards-face boards-front ${visible ? `boards-tint-${card.art}` : ''}`}>
+              {visible && <><CardFace art={card.art} /><small>{found ? 'Paired' : card.name}</small></>}
+            </span>
+          </span>
+        </button>
+      })}
+    </div>}
+    footer={help} />
 }

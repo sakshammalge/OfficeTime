@@ -1,5 +1,5 @@
 // Fabricated room views for the board tests.
-import type { BattleshipView, HangmanView, RoomView, WhodunitView } from './protocol'
+import type { BattleshipView, DotsView, FourRowView, HangmanView, RoomView, WhodunitView } from './protocol'
 
 export const room = (extra: Partial<RoomView> = {}): RoomView => ({
   code: 'ABC234', game: 'battleship', phase: 'playing', match: 1, you: 0, isHost: true, canStart: false,
@@ -18,4 +18,11 @@ export const hangman = (extra: Partial<HangmanView> = {}): HangmanView => ({
 export const whodunit = (extra: Partial<WhodunitView> = {}): WhodunitView => ({
   kind: 'whodunit', stage: 'picking', seq: 1, category: 'sitcoms', seed: 42, turn: null, picked: [], yourSecret: null, question: null,
   history: [], guess: null, secrets: null, ...extra,
+})
+export const fourrow = (extra: Partial<FourRowView> = {}): FourRowView => ({
+  kind: 'fourrow', stage: 'playing', seq: 1, turn: 0, first: 0, cells: Array(42).fill(null), last: null, line: [], ...extra,
+})
+export const dots = (extra: Partial<DotsView> = {}): DotsView => ({
+  kind: 'dots', stage: 'playing', seq: 1, size: 'small', turn: 0, slots: [{ seat: 0, name: 'Alex', boxes: 0 }, { seat: 1, name: 'Sam', boxes: 0 }],
+  edges: Array(24).fill(null), boxes: Array(9).fill(null), last: null, ...extra,
 })

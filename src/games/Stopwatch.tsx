@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Choice, HowToPlay, Metric, ResultCard } from './shared'
+import type { KeyboardEvent } from 'react'
+import { Button, Segmented } from '../ui'
+import { ResultScreen } from './frame/ResultScreen'
+import { Stage } from './frame/Stage'
+import { StatCard } from './frame/StatCard'
+import { HowToPlay } from './shared'
 import type { GameProps } from './shared'
+import './retro/solo.css'
 import './skill.css'
 
 type Phase = 'ready' | 'running' | 'result' | 'hidden'
@@ -53,7 +59,7 @@ export function Stopwatch({ bests, onRecord, onActive, onExit }: GameProps) {
   }, [onActive])
   useEffect(() => { pad.current?.focus({ preventScroll: true }) }, [round])
   useEffect(() => {
-    if (keyboard.current && (phase === 'result' || phase === 'hidden')) after.current?.querySelector('button')?.focus({ preventScroll: true })
+    if (keyboard.current && (phase === 'result' || phase === 'hidden')) after.current?.querySelector<HTMLButtonElement>('.result-screen button, .skill-hidden button')?.focus({ preventScroll: true })
   }, [phase])
 
   function tap() {
@@ -91,52 +97,63 @@ export function Stopwatch({ bests, onRecord, onActive, onExit }: GameProps) {
     nextRound(pick(next))
   }
 
-  return <div className="game-content">
-    <div className="game-metrics skill-metrics">
-      <Metric label="Target time" value={`${target} seconds`} />
-      <Metric label="Your time" value={phase === 'result' ? seconds(elapsedMs) : 'Hidden until you stop'} />
-      <Metric label="Best error" value={best === undefined ? 'Fresh start' : seconds(best)} />
-    </div>
-    <Choice label="Targets" value={range} onChange={choose} disabled={phase === 'running'}
-      options={[{ id: 'short', label: 'Short 1-7' }, { id: 'any', label: 'Any 1-20' }, { id: 'long', label: 'Long 12-30' }]} />
-    <HowToPlay><p>Press Start, count in your mind, then press Stop as close to the target as you can. There is no ticking clock or progress hint. Click, tap, or use Space or Enter. Switching tabs cancels the round.</p></HowToPlay>
-    {phase === 'ready' || phase === 'running' ?
-      <button type="button" ref={pad} className={`game-reaction skill-pad game-stopwatch-${phase}`}
+  const status = phase === 'running' ? 'Stopwatch running. Count in your mind, then press Stop.' :
+    phase === 'result' ? `${verdict} Absolute error: ${(errorMs / 1000).toFixed(3)} seconds.` :
+      phase === 'hidden' ? 'Page hidden: round invalidated. Choose a new random target to try again.' :
+        `Ready. Try to stop at ${target} seconds.`
+  const help = <HowToPlay><p>Press Start, count in your mind, then press Stop as close to the target as you can. There is no ticking clock or progress hint. Click, tap, or use Space or Enter. Switching tabs cancels the round.</p></HowToPlay>
+  const recent = history.length > 0 && <div className="skill-history">
+    <p className="skill-note">Recent rounds. Average error {seconds(average)}. Shorter bars are better.</p>
+    <ol aria-label="Recent rounds">{history.map(item => <li key={item.id}>
+      <span className="skill-series-bar" aria-hidden="true"><i style={{ height: `${Math.max(6, item.errorMs / worst * 100)}%` }} /></span>
+      <span>{item.target}s target</span><strong>{seconds(item.errorMs)}</strong>
+    </li>)}</ol>
+  </div>
+  const noRepeat = (event: KeyboardEvent) => { if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault() }
+
+  if (phase === 'result') return <div ref={after} className="solo-end" onKeyDown={noRepeat}>
+    <ResultScreen game="stopwatch" outcome="done" status={status} title={verdict} newBest={newBest} board={<div className="skill-extra">
+        <strong className="skill-tier">{tier(errorMs)}</strong>
+        <div className="skill-track" aria-hidden="true">
+          <span className="skill-track-target">Target</span>
+          <span className="skill-track-you" style={{ left: `${50 + differenceMs / span * 50}%` }}>You</span>
+          <small>{seconds(span)} early</small><small>{seconds(span)} late</small>
+        </div>
+        {recent}
+      </div>}
+      detail={`Target: ${target}.000s. You stopped at: ${seconds(elapsedMs)}`}
+      stats={[{ label: 'Target', value: `${target}s` }, { label: 'Your time', value: seconds(elapsedMs) }, { label: 'Best error', value: seconds(Math.min(errorMs, best ?? errorMs)) }]}
+      primary={{ label: 'New random target', icon: 'dice', onClick: () => nextRound(pick(range)) }}
+      actions={[{ label: 'Same target again', icon: 'restart', onClick: () => nextRound(target) },
+        ...onExit ? [{ label: 'Back to arcade', icon: 'grid' as const, onClick: onExit }] : []]} />
+    {help}
+  </div>
+
+  return <Stage game="stopwatch" className="game-content solo stopwatch-game" ratio={1.15}
+    left={<>
+      <StatCard label="Target time" value={`${target} seconds`} />
+      <StatCard label="Your time" value={<span className="skill-hidden-value">Hidden until you stop</span>} />
+      <StatCard label="Best error" value={best === undefined ? 'None yet' : seconds(best)} />
+    </>}
+    status={<p className="game-status" role="status">{status}</p>}
+    right={<div className="skill-panel">
+      <Segmented label="Targets" className="solo-segmented skill-ranges" value={range} onChange={choose} disabled={phase === 'running'}
+        options={[{ id: 'short', label: 'Short 1-7' }, { id: 'any', label: 'Any 1-20' }, { id: 'long', label: 'Long 12-30' }]} />
+      {recent}
+    </div>}
+    board={phase === 'hidden' ? <div ref={after} className="skill-hidden" onKeyDown={noRepeat}>
+      <strong>Round interrupted</strong>
+      <p>The page was hidden. No score was saved.</p>
+      <Button variant="primary" icon="dice" onClick={() => nextRound(pick(range))}>New random target</Button>
+      <Button icon="restart" onClick={() => nextRound(target)}>Same target again</Button>
+    </div> : <div className={`skill-stop skill-stop-${phase}`}>
+      <button type="button" ref={pad} className={`skill-button game-stopwatch-${phase}`}
         aria-label={phase === 'running' ? 'Stop stopwatch' : 'Start stopwatch'}
         onClick={event => { if (event.detail) keyboard.current = false; tap() }}
         onKeyDown={event => { keyboard.current = true; if (event.repeat && (event.key === 'Enter' || event.code === 'Space')) event.preventDefault() }}>
-        <span className="game-reaction-orbit" aria-hidden="true">{phase === 'running' ? '?' : '\u25f7'}</span>
-        <strong>{phase === 'running' ? 'Stop' : 'Start'}</strong>
-        <span>{phase === 'running' ? 'Trust your inner clock.' : `Aim for ${target} seconds.`}</span>
-      </button> :
-      <div ref={after} onKeyDown={event => { if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault() }}>
-        <ResultCard title={phase === 'result' ? verdict : 'Round interrupted'} newBest={phase === 'result' && newBest}
-          detail={phase === 'result' ? `Target: ${target}.000s \u00b7 You stopped at: ${seconds(elapsedMs)}` : 'The page was hidden. No score was saved.'}>
-          {phase === 'result' && <>
-            <strong className="skill-tier">{tier(errorMs)}</strong>
-            <div className="skill-track" aria-hidden="true">
-              <span className="skill-track-target">Target</span>
-              <span className="skill-track-you" style={{ left: `${50 + differenceMs / span * 50}%` }}>You</span>
-              <small>{seconds(span)} early</small><small>{seconds(span)} late</small>
-            </div>
-          </>}
-          <div className="game-result-actions">
-            <button type="button" className="game-button" onClick={() => nextRound(pick(range))}>New random target</button>
-            <button type="button" className="game-button game-button-quiet" onClick={() => nextRound(target)}>Same target again</button>
-            {onExit && <button type="button" className="game-button game-button-quiet" onClick={onExit}>Arcade</button>}
-          </div>
-        </ResultCard>
-      </div>}
-    <p className="game-status" role="status">{phase === 'running' ? 'Stopwatch running. Count in your mind, then press Stop.' :
-      phase === 'result' ? `${verdict} Absolute error: ${(errorMs / 1000).toFixed(3)} seconds.` :
-        phase === 'hidden' ? 'Page hidden: round invalidated. Choose a new random target to try again.' :
-          `Ready. Try to stop at ${target} seconds.`}</p>
-    {history.length > 0 && <div className="skill-history">
-      <p className="skill-note">Recent rounds. Average error {seconds(average)}. Shorter bars are better.</p>
-      <ol aria-label="Recent rounds">{history.map(item => <li key={item.id}>
-        <span className="skill-series-bar" aria-hidden="true"><i style={{ height: `${Math.max(6, item.errorMs / worst * 100)}%` }} /></span>
-        <span>{item.target}s target</span><strong>{seconds(item.errorMs)}</strong>
-      </li>)}</ol>
+        <span>{phase === 'running' ? 'Stop' : 'Start'}</span>
+      </button>
+      <p>{phase === 'running' ? 'Trust your inner clock.' : `Aim for ${target} seconds.`}</p>
     </div>}
-  </div>
+    footer={help} />
 }

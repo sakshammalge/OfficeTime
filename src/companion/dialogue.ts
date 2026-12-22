@@ -8,7 +8,7 @@ export { characters, themeCharacters } from './characters/index.ts'
 export type { CharacterId } from './characters/index.ts'
 
 export type Turn = { role: 'user' | 'assistant'; content: string }
-export const publicGames = ['memory', 'snake', '2048', 'reaction', 'typing', 'tictactoe', 'bollywood', 'hangman', 'battleship'] as const
+export const publicGames = ['memory', 'snake', '2048', 'reaction', 'typing', 'tictactoe', 'bollywood', 'hangman', 'battleship', 'bricks', 'aliens', 'maze', 'fourrow', 'dots'] as const
 export type PublicGame = typeof publicGames[number]
 export const outcomes = ['completed', 'win', 'loss', 'draw', 'player-1-win', 'player-2-win'] as const
 export type GameOutcome = typeof outcomes[number]

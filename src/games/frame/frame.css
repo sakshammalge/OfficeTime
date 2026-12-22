@@ -1,0 +1,62 @@
+/* Shared game layout. --bar-h is set by the shell; a board sizes itself with --board-w. */
+.screen, .stage { position: relative; isolation: isolate; }
+/* These two fill the page; the boxed game width does not apply to them. */
+.game-content:is(.stage, .screen) { max-width: 1440px; }
+/* The stage runs from the bar to the bottom of the window, so its backdrop does too. */
+.has-game #main, .has-game .game-panel, .has-game .game-panel :has(.stage) { display: flex; flex-direction: column; flex: 1 0 auto; }
+.has-game .game-panel .stage { flex: 1 0 auto; margin-block: 0; }
+.screen { min-height: calc(100dvh - var(--bar-h, 64px) - 48px); display: flex; flex-direction: column; justify-content: center; }
+.stage {
+  --side: minmax(200px, 280px);
+  --board-h: max(300px, calc(100dvh - var(--bar-h, 64px) - 56px));
+  --board-w: min(100%, calc(var(--board-h) * var(--ratio, 1)));
+  display: grid; box-sizing: border-box; gap: var(--space-4) var(--space-6); align-items: start; justify-content: center;
+  grid-template-columns: var(--side) minmax(0, calc(var(--board-h) * var(--ratio, 1))) var(--side);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: 'status board right' 'left board right' 'footer board slot';
+}
+.stage-status { grid-area: status; min-width: 0; }
+.stage-left { grid-area: left; }
+.stage-board { grid-area: board; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.stage-board > * { width: var(--board-w); }
+.stage-right { grid-area: right; grid-row-end: 3; }
+.stage-footer { grid-area: footer; }
+.stage > .companion-slot { grid-area: slot; align-self: end; }
+.stage-left, .stage-right, .stage-footer { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.stage-status p, .stage-status > * { margin: 0; }
+.stage .game-status { min-height: 0; margin: 0; }
+
+.player-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-4); background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow-1); }
+.player-card.is-turn { border-color: var(--accent); }
+.player-card-art { width: 100%; }
+.player-card-token { flex: none; width: 40px; height: 40px; }
+.player-card-token > * { width: 100%; height: 100%; }
+.player-card-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.player-card-name { font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: var(--t-l); line-height: 1.25; }
+.player-card-name input { width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; font: 600 var(--t-m) var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-s); }
+.player-card-detail, .player-card-wins { font-size: var(--t-s); color: var(--muted); }
+.player-card-wins b { font-size: var(--t-l); color: var(--text); font-variant-numeric: tabular-nums; }
+.stat-card { display: flex; flex-direction: column; padding: var(--space-3) var(--space-4); background: var(--surface); border: var(--edge); border-radius: var(--radius-s); }
+.stat-card-label, .stat-card-detail { font-size: var(--t-s); color: var(--muted); }
+.stat-card-value { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--t-xl); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .stage {
+    --board-h: max(280px, calc(100dvh - var(--bar-h, 56px) - 290px));
+    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: var(--space-3);
+    grid-template-areas: 'left right' 'status status' 'board board' 'footer footer' 'slot slot';
+    align-content: start;
+  }
+  /* Short games sit in the middle of what is left under their numbers. */
+  .stage:is(.ttt-game, .hm-game) { grid-template-rows: auto auto 1fr auto auto; align-content: stretch; }
+  :root[data-theme] .stage:is(.typing-game, .stopwatch-game) { grid-template-rows: auto auto auto 1fr auto auto; align-content: stretch; }
+  .stage:is(.ttt-game, .hm-game, .typing-game, .stopwatch-game) .stage-board { align-self: center; }
+  .stage-right { grid-row-end: auto; }
+  .stage-status { text-align: center; }
+  .stage-footer { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .stage-left > .player-card, .stage-right > .player-card { padding: var(--space-2) var(--space-3); gap: var(--space-2); height: 100%; }
+  .player-card-art { display: none; }
+  .player-card-token { width: 32px; height: 32px; }
+  .player-card-name { font-size: var(--t-m); }
+  .player-card-wins b { font-size: var(--t-m); }
+}

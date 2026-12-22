@@ -1,13 +1,20 @@
 // Shared by the browser and the server: types, constants and strict validators for online rooms. No Node imports.
+import { DOTS_SIZES, edgeCount } from '../dots-rules.ts'
+import type { DotsSize } from '../dots-rules.ts'
+import { FOUR_COLUMNS, FOUR_ROWS } from '../four-rules.ts'
 import { battleshipFleet } from '../rules.ts'
 import type { ShipId, ShipPlacement } from '../rules.ts'
 import { cleanLine, isToken, normalizeCode, normalizeName } from '../poker/protocol.ts'
 import type { Parsed } from '../poker/protocol.ts'
 
-export const ROOM_GAMES = ['battleship', 'hangman', 'whodunit'] as const
+export const ROOM_GAMES = ['battleship', 'hangman', 'whodunit', 'fourrow', 'dots'] as const
 export type RoomGame = typeof ROOM_GAMES[number]
+// The host presses Start in these, and others may join while a match runs. The rest start themselves with two players.
+export const GROUP_GAMES = ['hangman', 'dots'] as const satisfies readonly RoomGame[]
+export const isGroupGame = (game: RoomGame) => (GROUP_GAMES as readonly RoomGame[]).includes(game)
 export const ROOM_LIMITS: Record<RoomGame, { min: number; max: number }> = {
   battleship: { min: 2, max: 2 }, hangman: { min: 2, max: 8 }, whodunit: { min: 2, max: 2 },
+  fourrow: { min: 2, max: 2 }, dots: { min: 2, max: 6 },
 }
 export const HANGMAN_ROUNDS = [1, 2, 3, 5] as const
 export const WHODUNIT_CATEGORIES = ['bollywood', 'cricketers', 'superheroes', 'sitcoms', 'harry-potter'] as const
@@ -16,8 +23,8 @@ export const QUESTION_MAX = 120
 export const SECRET_MAX = 100
 export const NEXT_WORD_MS = 7_000
 
-// Battleship has nothing to choose, so its settings are an empty object.
-export type RoomSettings = { rounds?: typeof HANGMAN_ROUNDS[number]; category?: WhodunitCategoryId }
+// Battleship and Four in a Row have nothing to choose, so their settings are an empty object.
+export type RoomSettings = { rounds?: typeof HANGMAN_ROUNDS[number]; category?: WhodunitCategoryId; size?: DotsSize }
 export type Answer = 'yes' | 'no' | 'unsure'
 
 export type RoomPlayer = { seat: number; name: string; connected: boolean; isHost: boolean; wins: number }
@@ -59,13 +66,30 @@ export type WhodunitView = {
   guess: { seat: number; candidate: string; correct: boolean } | null
   secrets: { seat: number; candidate: string }[] | null         // only once the match is over
 }
-export type RoomBoard = BattleshipView | HangmanView | WhodunitView
+export type FourRowView = {
+  kind: 'fourrow'; stage: 'playing' | 'over'; seq: number
+  turn: number | null                 // a seat
+  first: number                       // the seat that started; it plays disc colour one
+  cells: (number | null)[]            // 42 seats, row 0 at the top
+  last: number | null                 // the cell filled last
+  line: number[]                      // every cell of the winning runs
+}
+export type DotsView = {
+  kind: 'dots'; stage: 'playing' | 'over'; seq: number
+  size: DotsSize
+  turn: number | null                 // a slot, not a seat
+  slots: { seat: number | null; name: string; boxes: number }[] // fixed at match start; seat is null once they left
+  edges: (number | null)[]            // the slot that drew each line
+  boxes: (number | null)[]            // the slot that closed each box
+  last: number | null                 // the edge drawn last
+}
+export type RoomBoard = BattleshipView | HangmanView | WhodunitView | FourRowView | DotsView
 export type RoomView = {
   code: string; game: RoomGame; phase: 'lobby' | 'playing' | 'finished'
   match: number                       // 0 before the first match; every game message names the match it is for
   you: number; isHost: boolean; canStart: boolean
   players: RoomPlayer[]; settings: RoomSettings
-  ready: number[]                     // seats that asked for another match (two-player games)
+  ready: number[]                     // seats that asked for another match (not group games)
   board: RoomBoard | null; result: RoomResult | null
 }
 
@@ -85,12 +109,14 @@ export type RoomGameMessage =
   | { type: 'ask'; match: number; seq: number; question: string }
   | { type: 'answer'; match: number; seq: number; answer: Answer }
   | { type: 'guess'; match: number; seq: number; candidate: string }
+  | { type: 'drop'; match: number; seq: number; column: number }
+  | { type: 'line'; match: number; seq: number; edge: number }
 export type RoomClientMessage =
   | { type: 'create'; game: RoomGame; name: string; settings: RoomSettings }
   | { type: 'join'; game: RoomGame; code: string; name: string }
   | { type: 'resume'; code: string; token: string }
   | { type: 'settings'; settings: RoomSettings } // host only, between matches
-  | { type: 'start' }                            // host only: Hangman, which waits for the group to gather
+  | { type: 'start' }                            // host only: group games, which wait for the group to gather
   | { type: 'ready' }                            // two-player games: play again
   | { type: 'remove'; seat: number }             // host only
   | { type: 'leave' } | { type: 'ping' }
@@ -126,7 +152,8 @@ export function normalizeQuestion(value: unknown): string | null {
 }
 
 export function isRoomSettings(game: RoomGame, v: unknown): v is RoomSettings {
-  if (game === 'battleship') return exact(v, [])
+  if (game === 'battleship' || game === 'fourrow') return exact(v, [])
+  if (game === 'dots') return exact(v, ['size']) && member(Object.keys(DOTS_SIZES) as DotsSize[], v.size)
   if (game === 'hangman') return exact(v, ['rounds']) && member(HANGMAN_ROUNDS, v.rounds)
   return exact(v, ['category']) && member(WHODUNIT_CATEGORIES, v.category)
 }
@@ -192,6 +219,12 @@ export function parseRoomClientMessage(value: unknown): Parsed<RoomClientMessage
     case 'guess':
       return has('match', 'seq', 'candidate') && isNat(match) && isNat(seq) && isText(value.candidate, SECRET_MAX)
         ? ok({ type, match, seq, candidate: value.candidate }) : invalid()
+    case 'drop':
+      return has('match', 'seq', 'column') && isNat(match) && isNat(seq) && isNat(value.column, FOUR_COLUMNS - 1)
+        ? ok({ type, match, seq, column: value.column }) : invalid()
+    case 'line':
+      return has('match', 'seq', 'edge') && isNat(match) && isNat(seq) && isNat(value.edge, edgeCount(DOTS_SIZES.large) - 1)
+        ? ok({ type, match, seq, edge: value.edge }) : invalid()
     default: return bad('Unknown message type.')
   }
 }
@@ -233,7 +266,26 @@ function isWhodunit(v: Record<string, unknown>) {
     orNull(v.guess, g => exact(g, ['seat', 'candidate', 'correct']) && isSeat(g.seat) && isCandidate(g.candidate) && isBool(g.correct)) &&
     orNull(v.secrets, secrets => perSeat(secrets, s => exact(s, ['seat', 'candidate']) && isSeat(s.seat) && isCandidate(s.candidate)))
 }
-const boardChecks: Record<RoomGame, (v: Record<string, unknown>) => boolean> = { battleship: isBattleship, hangman: isHangman, whodunit: isWhodunit }
+const listOf = (v: unknown, length: number, item: (entry: unknown) => boolean) => Array.isArray(v) && v.length === length && v.every(item)
+function isFourRow(v: Record<string, unknown>) {
+  const cells = FOUR_COLUMNS * FOUR_ROWS
+  const isDisc = (cell: unknown) => isNat(cell, cells - 1)
+  return exact(v, ['kind', 'stage', 'seq', 'turn', 'first', 'cells', 'last', 'line']) &&
+    member(['playing', 'over'] as const, v.stage) && isNat(v.seq) && orNull(v.turn, isSeat) && isSeat(v.first) &&
+    listOf(v.cells, cells, cell => orNull(cell, isSeat)) && orNull(v.last, isDisc) && list(v.line, cells, isDisc)
+}
+function isDots(v: Record<string, unknown>) {
+  if (!exact(v, ['kind', 'stage', 'seq', 'size', 'turn', 'slots', 'edges', 'boxes', 'last']) || !member(Object.keys(DOTS_SIZES) as DotsSize[], v.size)) return false
+  const n = DOTS_SIZES[v.size]
+  const { slots } = v
+  if (!Array.isArray(slots) || slots.length < ROOM_LIMITS.dots.min || slots.length > ROOM_LIMITS.dots.max) return false
+  const isSlot = (slot: unknown) => isNat(slot, slots.length - 1)
+  const isOwner = (slot: unknown) => orNull(slot, isSlot)
+  return member(['playing', 'over'] as const, v.stage) && isNat(v.seq) && orNull(v.turn, isSlot) &&
+    slots.every(s => exact(s, ['seat', 'name', 'boxes']) && orNull(s.seat, isSeat) && isName(s.name) && isNat(s.boxes, n * n)) &&
+    listOf(v.edges, edgeCount(n), isOwner) && listOf(v.boxes, n * n, isOwner) && orNull(v.last, edge => isNat(edge, edgeCount(n) - 1))
+}
+const boardChecks: Record<RoomGame, (v: Record<string, unknown>) => boolean> = { battleship: isBattleship, hangman: isHangman, whodunit: isWhodunit, fourrow: isFourRow, dots: isDots }
 
 export function isRoomView(v: unknown): v is RoomView {
   return exact(v, ['code', 'game', 'phase', 'match', 'you', 'isHost', 'canStart', 'players', 'settings', 'ready', 'board', 'result']) &&

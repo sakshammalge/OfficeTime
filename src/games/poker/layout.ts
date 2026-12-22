@@ -9,9 +9,9 @@ const make = (density: Density, podW: number, podH: number, avatar: number, boar
   ({ density, podW, podH, avatar, boardW, boardH: Math.round(boardW * 1.4), handW, handH: Math.round(handW * 1.4), betW, betH, potW: Math.max(110, betW + 40), potH: betH + 14, statusW, statusH, gap })
 export const METRICS: Record<Density, Metrics> = {
   lg: make('lg', 196, 74, 46, 62, 56, 74, 28, 330, 50, 6),
-  md: make('md', 164, 64, 40, 50, 48, 64, 26, 270, 46, 5),
-  sm: make('sm', 78, 56, 26, 44, 40, 54, 22, 176, 40, 3),
-  xs: make('xs', 92, 40, 24, 28, 26, 46, 18, 170, 34, 3),
+  md: make('md', 164, 70, 40, 50, 48, 64, 26, 270, 46, 5),
+  sm: make('sm', 86, 62, 26, 44, 40, 58, 24, 180, 40, 3),
+  xs: make('xs', 104, 44, 24, 28, 24, 52, 20, 170, 28, 3),
 }
 
 export const SEAT_COUNT = 8
@@ -82,7 +82,8 @@ export function findOverlaps(layout: TableLayout): Overlap[] {
 
 // The largest density whose layout has no collisions; the smallest one when nothing fits.
 // Phone portrait: the board shrinks a little at a time until it fits between the two side pods.
-const CANDIDATES: Metrics[] = [METRICS.lg, METRICS.md, ...[44, 40, 37, 34].map(boardW => ({ ...METRICS.sm, boardW, boardH: Math.round(boardW * 1.4) })), METRICS.xs]
+const CANDIDATES: Metrics[] = [METRICS.lg, METRICS.md, ...[44, 40, 37, 34].map(boardW => ({ ...METRICS.sm, boardW, boardH: Math.round(boardW * 1.4) })),
+  { ...METRICS.sm, podW: 80, boardW: 34, boardH: 48 }, METRICS.xs]
 // The largest metrics whose layout has no collisions; the smallest ones when nothing fits.
 export function chooseLayout(width: number, height: number): TableLayout {
   let last = layoutFor(width, height, METRICS.xs)

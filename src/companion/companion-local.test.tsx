@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Companion } from './Companion'
 import { characters, themeCharacters } from './dialogue'
@@ -36,14 +36,17 @@ it('keeps local wording, with no Google notice, when the provider is local', asy
   expect(screen.getByText('Connected locally')).toBeTruthy()
   fireEvent.change(screen.getByLabelText(new RegExp(`Message ${anime}`)), { target: { value: 'Hi' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
-  expect(screen.getByText(`${anime} / Local AI`)).toBeTruthy()
+  expect(within(screen.getByRole('log')).getByText('A local hello.')).toBeTruthy()
+  expect(screen.getByText(/AI model running on this computer/)).toBeTruthy()
 })
-it('reports local wording when the local runtime fails', async () => {
+it('tells a visitor plainly when the local runtime fails', async () => {
   fetcher.mockResolvedValueOnce(json({ error: 'Local AI is unavailable.' }, 503))
   render(<Companion {...initial} />)
   fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
-  expect(screen.getByText('Local AI needs attention')).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toBe('Gojo is away right now. Try again in a moment.')
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(document.body.textContent).not.toContain('Local AI is unavailable')
 })
 it('does not connect by itself with the local provider', async () => {
   render(<Companion {...initial} />)
