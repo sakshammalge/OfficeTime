@@ -36,6 +36,10 @@ export type RoomManager = {
   resume(ip: string, code: string, token: string, sink: Sink): EnterResult
   close(reason: string, code?: number): void
   roomCount(): number
+  /** For the code-only lookup, which shares the wrong-code budget with join and resume. */
+  gameOf(code: string): RoomGame | null
+  throttled(ip: string): boolean
+  miss(ip: string): void
   /** Server-side truth for tests and diagnostics; never send it to a client. */
   debugState(code: string): Board | null
 }
@@ -398,6 +402,9 @@ export function createRoomManager(options: RoomManagerOptions = {}): RoomManager
       for (const r of [...rooms.values()]) closeRoom(r, reason, code)
     },
     roomCount: () => rooms.size,
+    gameOf: code => rooms.get(code)?.game ?? null,
+    throttled: ip => guesses.throttled(ip),
+    miss: ip => guesses.fail(ip),
     debugState: code => rooms.get(code)?.board ?? null,
   }
 }

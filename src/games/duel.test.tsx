@@ -37,8 +37,11 @@ function seeded(seed: number) {
 function renderSolo(game: GameId) {
   const onRecord = vi.fn()
   act(() => root.render(<GamePanel game={game} bests={{}} onRecord={onRecord} onBack={vi.fn()} />))
-  click(button('Play vs computer'))
+  click(labelled('Against the computer'))
   return { onRecord }
+}
+function labelled(label: string) {
+  return container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
 }
 function button(text: string) {
   const result = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes(text))
@@ -67,7 +70,7 @@ describe('hangman hint', () => {
   it('is offered vs computer only, once per word', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     renderSolo('hangman')
-    act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
+    click(button('Start game'))
     expect(document.activeElement!.closest('.game-hangman-board')).not.toBeNull()
     expect(container.querySelector('.hangman-theme')!.textContent).toBe('Movies & TV')
     click(button('Hint'))
@@ -78,7 +81,9 @@ describe('hangman hint', () => {
 
   it('has no hint in pass and play', () => {
     act(() => root.render(<GamePanel game="hangman" bests={{}} onRecord={vi.fn()} onBack={vi.fn()} />))
-    click(button('Play with a friend'))
+    click(labelled('Pass and play'))
+    click(button('Start game'))
+    click(button('I am Player 1 - ready'))
     expect(container.textContent).not.toContain('Hint (')
   })
 })
@@ -122,13 +127,14 @@ describe('computer levels', () => {
 describe('battleship controls', () => {
   it('rotates with R, picks a level and fires on the second click', () => {
     const { onRecord } = renderSolo('battleship')
-    click(button('Hard'))
-    expect(button('Hard').getAttribute('aria-pressed')).toBe('true')
+    click(labelled('Hard'))
+    expect(labelled('Hard').getAttribute('aria-pressed')).toBe('true')
+    click(button('Start game'))
     key(cell('Your placement ocean', 0), 'r')
     expect(container.querySelector('[role="status"]')!.textContent).toContain('vertical')
     click(button('Random layout'))
     click(button('Lock fleet and start battle'))
-    expect(container.textContent).toContain('Computer: Hard')
+    expect(container.textContent).toContain('Hard level')
     click(cell('Computer fleet', 0))
     expect(cell('Computer fleet', 0).getAttribute('aria-label')).toBe('A1: water')
     expect(button('Fire missile').textContent).toBe('Fire missile at A1')

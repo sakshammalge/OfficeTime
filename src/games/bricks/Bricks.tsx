@@ -1,27 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
+import { Button, Icon } from '../../ui'
+import { ResultScreen } from '../frame/ResultScreen'
+import { StatCard } from '../frame/StatCard'
 import { HoldButton } from '../retro/HoldButton'
+import { Keys } from '../retro/Keys'
+import { arrowKeys } from '../retro/keyHints'
+import { Lives } from '../retro/Lives'
 import { RetroGame } from '../retro/RetroGame'
+import { touch } from '../retro/touch'
 import type { RetroPhase } from '../retro/RetroGame'
 import { useRetroSound } from '../retro/sound'
 import type { RetroCue } from '../retro/sound'
-import { retroPalette, useThemeName } from '../retro/theme'
+import { useThemeName } from '../retro/theme'
 import { useCanvasLoop } from '../retro/useCanvasLoop'
 import { usePauseWhenAway } from '../retro/usePauseWhenAway'
-import { HowToPlay, ResultCard } from '../shared'
+import { HowToPlay } from '../shared'
 import type { GameProps } from '../shared'
 import { createFx, draw, updateFx } from './draw'
-import { createGame, HEIGHT, launch, step, waiting, WIDTH } from './engine'
+import { buildBricks, createGame, HEIGHT, launch, step, waiting, WIDTH } from './engine'
 import type { Game, GameEvent, Input } from './engine'
-import { levelAt } from './levels'
+import { levelName, levels } from './levels'
 
 const cues: Partial<Record<GameEvent['type'], RetroCue>> = {
   wall: 'hit', paddle: 'hit', hit: 'hit', break: 'break', launch: 'shoot', power: 'power', lost: 'hurt', level: 'level', over: 'over',
 }
 const TAP_SLOP = 10
 
+// Steel never breaks, so it is not counted.
+const breakable = (bricks: Game['bricks']) => bricks.reduce((n, brick) => n + Number(brick.kind !== 'steel'), 0)
 function hudOf(game: Game) {
-  return { score: game.score, level: game.level, lives: game.lives, waiting: waiting(game) }
+  return { score: game.score, level: game.level, lives: game.lives, left: breakable(game.bricks), waiting: waiting(game) }
 }
 
 export function Bricks({ bests, onRecord, onActive, onComplete, onActivity, onReplay, onExit }: GameProps) {
@@ -55,7 +64,7 @@ export function Bricks({ bests, onRecord, onActive, onComplete, onActivity, onRe
   function syncHud() {
     const next = hudOf(game)
     const last = shown.current
-    if (next.score === last.score && next.level === last.level && next.lives === last.lives && next.waiting === last.waiting) return
+    if (next.score === last.score && next.level === last.level && next.lives === last.lives && next.left === last.left && next.waiting === last.waiting) return
     shown.current = next
     setHud(next)
   }
@@ -114,7 +123,7 @@ export function Bricks({ bests, onRecord, onActive, onComplete, onActivity, onRe
       onComplete?.('loss')
     }
   }
-  useCanvasLoop(canvas, { width: WIDTH, height: HEIGHT, running: phase === 'running', step: tick, draw: ctx => draw(ctx, game, fx, retroPalette(theme)) })
+  useCanvasLoop(canvas, { width: WIDTH, height: HEIGHT, running: phase === 'running', step: tick, draw: ctx => draw(ctx, game, fx, theme, live.current === 'ready') })
 
   function point(event: PointerEvent<HTMLElement>) {
     const rect = canvas.current!.getBoundingClientRect()
@@ -171,30 +180,43 @@ export function Bricks({ bests, onRecord, onActive, onComplete, onActivity, onRe
   }
 
   const best = Math.max(bests.bricksScore ?? 0, hud.score)
-  const status = phase === 'ready' ? 'Press Start, then tap or press Space to launch the ball.'
+  const status = phase === 'ready' ? touch() ? 'Press Start, then tap to launch the ball.' : 'Press Start, then tap or press Space to launch the ball.'
     : phase === 'paused' ? 'Paused. The wall can wait.'
     : phase === 'over' ? `Game over. You scored ${hud.score} points and reached level ${hud.level}.`
-    : hud.waiting ? `Level ${hud.level}: ${levelAt(hud.level).name}. Tap or press Space to launch.`
-    : `Level ${hud.level}: ${levelAt(hud.level).name}. Keep the ball in play.`
+    : hud.waiting ? `Level ${hud.level}: ${levelName(hud.level, theme)}. ${touch() ? 'Tap' : 'Tap or press Space'} to launch.`
+    : `Level ${hud.level}: ${levelName(hud.level, theme)}. Keep the ball in play.`
+  const total = breakable(buildBricks(hud.level))
+  const nights = levels.length
+  const help = <HowToPlay>
+    <p>Clear every brick to reach the next level. The ball leaves the paddle at a sharper angle the nearer it lands to an end.</p>
+    <p>Bordered bricks take two hits. Striped steel bricks never break and do not need to.</p>
+    <p>Catch falling tags: W wide desk, E extra balls, S slow time, N sticky notes, L extra life.</p>
+    <p>Drag or move the mouse over the board, or use arrows and A or D. Space or a tap launches. Space or P pauses.</p>
+  </HowToPlay>
 
-  return <RetroGame
-    metrics={[{ label: 'Score', value: hud.score }, { label: 'Best', value: best }, { label: 'Level', value: hud.level }, { label: 'Lives', value: hud.lives }]}
-    status={status} phase={phase} sound={sound} onToggle={toggle} stage={stage}
-    overlay={phase === 'ready' ? { title: 'BRICK BREAKER', hint: 'Tap or press Space to start' }
-      : phase === 'paused' ? { title: 'PAUSED', hint: 'Tap or press Space to resume' } : { title: 'OUT OF BALLS', hint: '' }}
+  return <RetroGame game="bricks"
+    metrics={[{ label: 'Score', value: hud.score.toLocaleString('en-US') }, { label: 'Best', value: best.toLocaleString('en-US') }, { label: 'Level', value: hud.level }, { label: 'Lives', value: <Lives theme={theme} lives={hud.lives} /> }]}
+    status={status} phase={phase} sound={sound} onToggle={toggle} onReplay={onReplay} stage={stage}
+    overlay={phase === 'ready' ? { title: 'Brick Breaker', hint: touch() ? 'Tap to start' : 'Tap or press Space to start' }
+      : phase === 'paused' ? { title: 'Paused', hint: touch() ? 'Tap to resume' : 'Tap or press Space to resume' } : { title: 'Out of balls', hint: '' }}
     canvas={{ width: WIDTH, height: HEIGHT, ref: canvas, label: 'Brick Breaker board. Move with the arrow keys, A and D, mouse or finger. Space launches and pauses, P pauses.' }}
     controls={<div className="retro-pad">
-      <HoldButton label="Move paddle left" disabled={phase !== 'running'} onPress={() => hold('padLeft', true)} onRelease={() => hold('padLeft', false)}>←</HoldButton>
-      <button type="button" className="game-button game-button-quiet" disabled={phase !== 'running' || !hud.waiting}
-        onPointerDown={event => event.preventDefault()} onClick={serve}>Launch</button>
-      <HoldButton label="Move paddle right" disabled={phase !== 'running'} onPress={() => hold('padRight', true)} onRelease={() => hold('padRight', false)}>→</HoldButton>
+      <HoldButton label="Move paddle left" disabled={phase !== 'running'} onPress={() => hold('padLeft', true)} onRelease={() => hold('padLeft', false)}><Icon name="arrow-left" size={30} /></HoldButton>
+      <Button disabled={phase !== 'running' || !hud.waiting}
+        onPointerDown={event => event.preventDefault()} onClick={serve}>Launch</Button>
+      <HoldButton label="Move paddle right" className="pad-last" disabled={phase !== 'running'} onPress={() => hold('padRight', true)} onRelease={() => hold('padRight', false)}><Icon name="arrow-right" size={30} /></HoldButton>
     </div>}
-    result={<ResultCard title="Out of balls" newBest={hud.score > startBest} onReplay={onReplay} onExit={onExit}
-      stats={[{ label: 'Score', value: hud.score }, { label: 'Level', value: hud.level }, { label: 'Best', value: best }]} />}
-    help={<HowToPlay>
-      <p>Clear every brick to reach the next level. The ball leaves the paddle at a sharper angle the nearer it lands to an end.</p>
-      <p>Bordered bricks take two hits. Striped steel bricks never break and do not need to.</p>
-      <p>Catch falling tags: W wide desk, E extra balls, S slow time, N sticky notes, L extra life.</p>
-      <p>Drag or move the mouse over the board, or use arrows and A or D. Space or a tap launches. Space or P pauses.</p>
-    </HowToPlay>} />
+    keys={<Keys rows={[[arrowKeys, 'or the mouse to move'], [<kbd key="space">Space</kbd>, 'to launch and pause']]} />}
+    extra={<div className="retro-extra">
+      <StatCard label={`Level ${hud.level}`} value={levelName(hud.level, theme)}
+        detail={<span className="retro-dots" role="img" aria-label={`Level ${(hud.level - 1) % nights + 1} of ${nights}`}>{levels.map((level, i) => <i key={level.name} className={i <= (hud.level - 1) % nights ? 'is-on' : ''} />)}</span>} />
+      <StatCard label="Bricks cleared" value={<>{total - hud.left} <small>of {total}</small></>}
+        detail={<span className="retro-meter" aria-hidden="true"><i style={{ width: `${(total - hud.left) / total * 100}%` }} /></span>} />
+    </div>}
+    result={<ResultScreen game="bricks" outcome="done" title="Out of balls" status={status}
+      detail={`You reached ${levelName(hud.level, theme)}, level ${hud.level}.`} newBest={hud.score > startBest}
+      stats={[{ label: 'Score', value: hud.score.toLocaleString('en-US') }, { label: 'Level', value: hud.level }, { label: 'Best', value: best.toLocaleString('en-US') }]}
+      primary={{ label: 'Play again', icon: 'restart', onClick: () => onReplay?.() }}
+      actions={onExit ? [{ label: 'Back to arcade', icon: 'grid', onClick: onExit }] : []} />}
+    help={help} />
 }

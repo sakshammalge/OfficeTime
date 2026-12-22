@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { movePuzzle, movePuzzleTiles, puzzleOver, spawnTile } from './rules'
 import type { Direction } from './rules'
-import { Directions, HowToPlay, Metric, ResultCard } from './shared'
+import { Button } from '../ui'
+import { ResultScreen } from './frame/ResultScreen'
+import { Stage } from './frame/Stage'
+import { StatCard } from './frame/StatCard'
+import { DPad } from './retro/DPad'
+import { useLinger } from './retro/useLinger'
+import { Keys } from './retro/Keys'
+import { moveKeys } from './retro/keyHints'
+import { HowToPlay } from './shared'
 import { directionKey, useSwipe } from './controls'
 import type { GameProps } from './shared'
+import './retro/solo.css'
+import './retro/retro.css'
 import './boards.css'
 
 const UNDOS = 3
@@ -45,15 +55,14 @@ export function Puzzle({ bests, onRecord, onActive, onComplete, onActivity, onRe
   const completed = useRef(false)
   const [gain, setGain] = useState({ points: 0, id: 0 })
   const [startBest] = useState(bests.puzzleScore ?? 0)
+  const ended = useLinger(over)
   const [message, setMessage] = useState('Bring matching numbers together. Your first merge is waiting.')
   const element = useRef<HTMLDivElement>(null)
-  const summary = useRef<HTMLDivElement>(null)
   useEffect(() => {
     onActive(false)
     element.current?.focus({ preventScroll: true })
     return () => onActive(false)
   }, [onActive])
-  useEffect(() => { if (over) summary.current?.scrollIntoView?.({ block: 'nearest' }) }, [over])
 
   function move(direction: Direction) {
     const current = latest.current
@@ -106,51 +115,57 @@ export function Puzzle({ bests, onRecord, onActive, onComplete, onActivity, onRe
   }
   const swipe = useSwipe(move)
   const highest = Math.max(...board)
-  return <div className="game-content boards-game">
-    <div className="game-metrics boards-metrics"><Metric label="Score" value={score} />
-      <Metric label="Best" value={bests.puzzleScore ?? 0} />
-      <Metric label="Best tile" value={bests.puzzleTile ?? '—'} />
-      <Metric label="Mission" value={wonAt ? '2048 ✓ → 4096' : 'Reach 2048'} /></div>
-    <div className="boards-play boards-puzzle">
-      <div className="boards-top">
-        <p className="game-status" role="status">{message}</p>
+  const number = (value: number) => value.toLocaleString('en-US')
+  const help = <HowToPlay>
+    <p>Slide all tiles; equal numbers merge once per move. A new tile appears only when the board changes.</p>
+    <p>Use arrow keys or WASD with the board focused, swipe, or the arrows. You get 3 undos per game.</p>
+  </HowToPlay>
+
+  if (ended) return <>
+    <ResultScreen game="2048" outcome="done" status={message} title="No moves left" newBest={score > startBest}
+      detail={wonAt ? 'You made the 2048 tile on the way.' : 'The board filled up this time.'}
+      stats={[{ label: 'Score', value: number(score) }, { label: 'Highest tile', value: highest }, { label: 'Moves', value: moves }]}
+      board={<div className="puzzle-mini" role="img" aria-label="The final board">{board.map((value, i) => <span key={i} className={`boards-number ${face(value)}`}>{value}</span>)}</div>}
+      primary={{ label: 'Play again', icon: 'restart', onClick: () => onReplay?.() }}
+      actions={[
+        ...canUndo && undos ? [{ label: `Undo last move (${undos} left)`, icon: 'undo' as const, onClick: undo }] : [],
+        ...onExit ? [{ label: 'Back to arcade', icon: 'grid' as const, onClick: onExit }] : [],
+      ]} />
+    {help}
+  </>
+
+  return <Stage game="2048" className="game-content solo puzzle-game"
+    left={<><div className="solo-hero"><StatCard label="Score" value={number(score)} /></div>
+      <StatCard label="Best" value={number(bests.puzzleScore ?? 0)} />
+      <StatCard label="Best tile" value={bests.puzzleTile ?? 'None'} />
+      <StatCard label="Goal" value={wonAt ? '4096' : '2048'} detail={wonAt ? '2048 reached' : undefined} /></>}
+    status={<p className="game-status" role="status">{message}</p>}
+    board={<div className="boards-grid">
+      <div ref={element} className={`game-puzzle game-swipe ${over ? 'game-puzzle-over' : ''}`} tabIndex={0} role="group"
+        aria-label={`Number puzzle board. Score ${score}. Use arrow keys or W A S D to move.`} {...swipe}
+        onKeyDown={event => {
+          if (event.ctrlKey || event.metaKey || event.altKey) return
+          const direction = directionKey(event)
+          if (direction) move(direction)
+        }}>
+        {board.map((value, i) => <div key={i} className={`game-tile game-tile-${Math.min(value, 2048)}`}
+          aria-label={`Row ${Math.floor(i / 4) + 1}, column ${i % 4 + 1}: ${value || 'empty'}`}>{value || ''}</div>)}
       </div>
-      <div className="boards-stage">
-        <div className="boards-grid">
-          <div ref={element} className={`game-puzzle game-swipe ${over ? 'game-puzzle-over' : ''}`} tabIndex={0} role="group"
-            aria-label={`Number puzzle board. Score ${score}. Use arrow keys or W A S D to move.`} {...swipe}
-            onKeyDown={event => {
-              if (event.ctrlKey || event.metaKey || event.altKey) return
-              const direction = directionKey(event)
-              if (direction) move(direction)
-            }}>
-            {board.map((value, i) => <div key={i} className={`game-tile game-tile-${Math.min(value, 2048)}`}
-              aria-label={`Row ${Math.floor(i / 4) + 1}, column ${i % 4 + 1}: ${value || 'empty'}`}>{value || ''}</div>)}
-          </div>
-          <div className={`boards-tiles ${over ? 'game-puzzle-over' : ''}`} aria-hidden="true">
-            {tiles.map(tile => <span key={tile.id} className={`boards-tile boards-tile-${tile.kind || 'still'}`}
-              style={{ '--col': tile.index % 4, '--row': Math.floor(tile.index / 4) } as React.CSSProperties}>
-              <span key={tile.value} className={`boards-number boards-digits-${String(tile.value).length} ${face(tile.value)}`}>{tile.value}</span>
-            </span>)}
-          </div>
-          {gain.points > 0 && <i className="boards-float boards-float-score" key={gain.id} aria-hidden="true">+{gain.points}</i>}
-          {!!wonAt && moves >= wonAt && moves < wonAt + 4 && <div className="boards-banner" aria-hidden="true">2048! Keep going</div>}
-        </div>
+      <div className={`boards-tiles ${over ? 'game-puzzle-over' : ''}`} aria-hidden="true">
+        {tiles.map(tile => <span key={tile.id} className={`boards-tile boards-tile-${tile.kind || 'still'}`}
+          style={{ '--col': tile.index % 4, '--row': Math.floor(tile.index / 4) } as React.CSSProperties}>
+          <span key={tile.value} className={`boards-number boards-digits-${String(tile.value).length} ${face(tile.value)}`}>{tile.value}</span>
+        </span>)}
       </div>
-      <div className="boards-bottom">
-        {over && <div ref={summary}>
-          <ResultCard title="No moves left" newBest={score > startBest} onReplay={onReplay} onExit={onExit}
-            stats={[{ label: 'Score', value: score }, { label: 'Highest tile', value: highest }, { label: 'Moves', value: moves }]} />
-        </div>}
-        <div className="game-control-row boards-controls">
-          <button type="button" className="game-button game-button-quiet" onClick={undo} disabled={!canUndo || !undos}>↶ Undo ({undos} left)</button>
-          <Directions onMove={move} disabled={over} />
-        </div>
-        <HowToPlay>
-          <p>Slide all tiles; equal numbers merge once per move. A new tile appears only when the board changes.</p>
-          <p>Use arrow keys or WASD with the board focused, swipe, or the arrows. You get 3 undos per game.</p>
-        </HowToPlay>
+      {gain.points > 0 && <i className="boards-float boards-float-score" key={gain.id} aria-hidden="true">+{gain.points}</i>}
+      {!!wonAt && moves >= wonAt && moves < wonAt + 4 && <div className="boards-banner" aria-hidden="true">2048! Keep going</div>}
+    </div>}
+    footer={<>
+      <div className="puzzle-actions">
+        <DPad onMove={move} disabled={over} />
+        <Button icon="undo" onPointerDown={event => event.preventDefault()} onClick={undo} disabled={!canUndo || !undos}>Undo ({undos} left)</Button>
       </div>
-    </div>
-  </div>
+      <Keys rows={[[moveKeys, 'or swipe to slide']]} />
+      {help}
+    </>} />
 }

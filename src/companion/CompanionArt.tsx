@@ -10,9 +10,13 @@ import { SatoruGojo } from './characters/satoru-gojo/Art'
 
 const characterArt = { rukai: Rukai, quip: Quip, desmond: Desmond, 'satoru-gojo': SatoruGojo, deadpool: Deadpool, 'michael-scott': MichaelScott }
 
-export function CompanionArt({ character, stage }: { character: CharacterId; stage: TimerStage }) {
+// `portrait` frames the head and shoulders for the chat header, without the desk and its extras.
+export function CompanionArt({ character, stage, portrait }: { character: CharacterId; stage: TimerStage; portrait?: boolean }) {
   const Character = characterArt[character]
-  return <svg className={`companion-art companion-${character} pose-${stage}`} viewBox="0 0 220 180" fill="none" aria-hidden="true">
+  if (portrait) return <svg className={`companion-art companion-portrait companion-${character}`} viewBox="56 8 108 108" fill="none" aria-hidden="true">
+    <Character />
+  </svg>
+  return <svg className={`companion-art companion-${character} pose-${stage}`} viewBox="14 8 192 166" fill="none" aria-hidden="true">
     <ellipse className="companion-shadow" cx="110" cy="164" rx="70" ry="7" fill="currentColor" opacity=".14" />
     <path d="M25 154h175" stroke="currentColor" strokeWidth="4" strokeLinecap="round" opacity=".3" />
     <Character />

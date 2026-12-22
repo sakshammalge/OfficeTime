@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { DOTS_SIZES } from '../dots-rules'
-import { DotsBoard, PlayersPanel, Ranking } from '../dots/Board'
+import { DotsArt, DotsBoard, PlayersPanel, Ranking } from '../dots/Board'
 import { closedBox } from '../dots/lines'
+import { Stage } from '../frame/Stage'
+import { StatCard } from '../frame/StatCard'
 import { useRetroSound } from '../retro/sound'
+import { SoundButton } from '../versus'
 import { useStageFocus, type BoardProps } from './board-helpers'
 import type { DotsView } from './protocol'
 
-export function OnlineDots({ room, view, busy, live, send }: BoardProps<DotsView>) {
+export function OnlineDots({ room, view, busy, live, send, notes, tools }: BoardProps<DotsView>) {
   const n = DOTS_SIZES[view.size]
   const mine = view.slots.findIndex(slot => slot.seat === room.you)
   const watching = mine < 0
@@ -36,28 +39,26 @@ export function OnlineDots({ room, view, busy, live, send }: BoardProps<DotsView
 
   const current = turn === null ? null : view.slots[turn]
   const closed = closedBox(n, view.boxes, view.last) && view.edges[view.last!] === turn
-  const title = over ? 'Final ranking' : myTurn ? 'Your turn' : `${current?.name}\u2019s turn`
+  const title = myTurn ? 'Your turn' : `${current?.name}\u2019s turn`
   const status = over ? 'The match is over.'
     : turn !== null && players[turn].away ? `${current!.name} is away. The host can remove them to carry on.`
     : myTurn ? closed ? 'You closed a box. Draw again.' : 'Draw a line.'
     : closed ? `${current!.name} closed a box and draws again.` : `Waiting for ${current!.name} to draw.`
 
-  return <div className="game-content dots-game">
-    <div className="dots-play">
-      <div className="dots-top">
-        <h3 ref={heading} tabIndex={-1}>{title}</h3>
-        {watching && !over && <p className="game-hint">You joined mid-match, so you are watching. You will play in the next one.</p>}
-        <p className="game-status" role="status">{status}</p>
-        {over ? <Ranking players={players} /> : <PlayersPanel players={players} turn={turn} />}
-      </div>
-      <div className="dots-stage">
-        <DotsBoard n={n} rootRef={board} edges={view.edges} boxes={view.boxes} last={view.last} names={view.slots.map(slot => slot.name)}
-          turn={myTurn ? mine : turn} disabled={over || !myTurn || busy || !live}
-          onDraw={edge => send({ type: 'line', match: room.match, seq: view.seq, edge })} />
-      </div>
-      <div className="dots-bottom">
-        <button type="button" className="game-button game-button-quiet dots-sound" aria-pressed={sound.on} onClick={sound.toggle}>Sound: {sound.on ? 'on' : 'off'}</button>
-      </div>
-    </div>
+  const line = <p className="game-status" role="status">{status}</p>
+  if (over) return <div className="or-dots-final"><div className="or-sr">{line}</div>
+    <DotsArt n={n} edges={view.edges} boxes={view.boxes} label="The final board" />
+    {view.slots.length > 2 && <Ranking players={players} />}
   </div>
+
+  const taken = view.boxes.filter(box => box !== null).length
+  return <Stage game="dots" className={`game-content dots-game dots-stage-${view.slots.length}`}
+    status={<div className="vs-turn">{notes}<h3 ref={heading} tabIndex={-1} className="or-sr">{title}</h3>
+      {watching && <p className="game-hint">You joined mid-match, so you are watching. You will play in the next one.</p>}{line}</div>}
+    left={<PlayersPanel players={players} turn={turn} />}
+    right={<StatCard label="Boxes left" value={n * n - taken} detail={`of ${n * n}`} />}
+    board={<DotsBoard n={n} rootRef={board} edges={view.edges} boxes={view.boxes} last={view.last} names={view.slots.map(slot => slot.name)}
+      turn={myTurn ? mine : turn} disabled={!myTurn || busy || !live}
+      onDraw={edge => send({ type: 'line', match: room.match, seq: view.seq, edge })} />}
+    footer={<><SoundButton on={sound.on} toggle={sound.toggle} />{tools}</>} />
 }

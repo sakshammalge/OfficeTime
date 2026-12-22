@@ -2,20 +2,27 @@
 import { useId, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, Ref } from 'react'
 import { FOUR_COLUMNS, FOUR_ROWS } from '../four-rules'
+import { useKit } from '../../themes/kit'
+import { useGameBar } from '../../shell/gameBar'
 import type { FourCells, FourPlayer } from '../four-rules'
 import './fourrow.css'
 
-// The second signal besides colour: the first disc wears a star, the other a ring.
+// The theme draws the disc; players differ by mark as well as colour.
 export function Disc({ player }: { player: FourPlayer }) {
-  return <svg className={`fr-disc fr-disc-${player}`} viewBox="0 0 40 40" aria-hidden="true">
-    <circle className="fr-disc-face" cx="20" cy="20" r="19" />
-    {player === 0 ? <path className="fr-mark" d="m20 8 3.4 7.3 8 1-5.9 5.5 1.5 7.9-7-3.9-7 3.9 1.5-7.9-5.9-5.5 8-1Z" />
-      : <circle className="fr-ring" cx="20" cy="20" r="8.5" />}
-  </svg>
+  const { Token } = useKit()
+  return <span className={`fr-disc fr-disc-${player}`} aria-hidden="true"><Token player={player} /></span>
 }
 
+// Under a game bar the sound button lives there instead.
 export function SoundToggle({ on, toggle }: { on: boolean; toggle: () => void }) {
-  return <button type="button" className="game-button game-button-quiet fr-small" aria-pressed={on} onClick={toggle}>Sound {on ? 'on' : 'off'}</button>
+  return useGameBar() ? null : <button type="button" className="game-button game-button-quiet fr-small" aria-pressed={on} onClick={toggle}>Sound {on ? 'on' : 'off'}</button>
+}
+
+// The finished rack in small, with the winning four ringed.
+export function MiniBoard({ cells, line, label }: { cells: FourCells; line: readonly number[]; label: string }) {
+  return <div className={`fr-mini${line.length ? ' fr-decided' : ''}`} role="img" aria-label={label}>
+    {cells.map((player, cell) => <span key={cell} className={line.includes(cell) ? 'fr-cell is-won' : 'fr-cell'}>{player !== null && <Disc player={player} />}</span>)}
+  </div>
 }
 
 const count = (n: number) => `${n} ${n === 1 ? 'disc' : 'discs'}`

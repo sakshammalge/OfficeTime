@@ -94,3 +94,10 @@ export const levels: readonly { name: string; rows: readonly string[] }[] = [
 ]
 
 export const levelAt = (level: number) => levels[(level - 1) % levels.length]
+
+// The same walls, named for the world they are built in. The office keeps the names above.
+const themed: Record<string, readonly string[]> = {
+  anime: ['Tea cup', 'Sealed letter', 'Shrine steps', 'Moon dial', 'Paper glider', 'Lacquer box', 'Bonsai'],
+  heroes: ['Hero mug', 'Secret dispatch', 'City skyline', 'Clock tower', 'Sky glider', 'Signal launcher', 'Rooftop garden'],
+}
+export const levelName = (level: number, theme: string) => themed[theme]?.[(level - 1) % levels.length] ?? levelAt(level).name

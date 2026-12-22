@@ -1,8 +1,14 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sprintRemaining, typingScore } from './rules'
-import { Choice, HowToPlay, Metric, ResultCard } from './shared'
+import { Segmented } from '../ui'
+import { ResultScreen } from './frame/ResultScreen'
+import { Stage } from './frame/Stage'
+import { StatCard } from './frame/StatCard'
+import { useLinger } from './retro/useLinger'
+import { HowToPlay } from './shared'
 import { replaceRecord } from './controls'
 import type { GameProps } from './shared'
+import './retro/solo.css'
 import './skill.css'
 
 const passages = [
@@ -59,6 +65,7 @@ export function Typing({ bests, onRecord, onActive, onComplete, onActivity, onRe
   const [final, setFinal] = useState<(ReturnType<typeof typingScore> & { errors: number; missed: string; newBest: boolean }) | null>(null)
   const [focused, setFocused] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
+  const ended = useLinger(!!final, 700)
 
   const finish = useCallback(() => {
     if (finished.current || !deadline.current) return
@@ -135,19 +142,35 @@ export function Typing({ bests, onRecord, onActive, onComplete, onActivity, onRe
     setQualified(false)
   }
   const score = final ?? typingScore(target, value, phase === 'ready' ? 0 : roundMs - remaining)
-  return <div className="game-content">
-    <div className="game-metrics skill-metrics"><Metric label="Time left" value={`${Math.ceil(remaining / 1000)}s`} />
-      <Metric label={final ? 'Final WPM' : 'Live WPM'} value={score.wpm} />
-      <Metric label="Accuracy" value={`${score.accuracy}%`} />
-      <Metric label="Personal best" value={bests[wpmKey] !== undefined ? `${bests[wpmKey]} WPM · ${bests[accuracyKey] ?? 100}%` : 'Fresh start'} /></div>
-    <Choice label="Duration" value={duration} onChange={choose} disabled={phase !== 'ready'}
-      options={[{ id: '15', label: '15s' }, { id: '30', label: '30s' }, { id: '60', label: '60s' }]} />
-    <HowToPlay><p>Type the passage exactly. The clock starts with your first character and uses a fixed deadline, even if you switch tabs. WPM is correct characters divided by 5 per minute. Accuracy counts the characters on screen, so Backspace helps. Pasting or dropping text makes the run practice only.</p></HowToPlay>
-    {final && <ResultCard title={`${final.wpm} WPM`} newBest={final.newBest} onReplay={onReplay} onExit={onExit}
+  const status = phase === 'done' ? `${score.wpm} WPM at ${score.accuracy}% accuracy. ${qualified ? 'Sprint complete. Nicely focused!' : 'Practice only: paste or drop was attempted, so no record was saved.'}`
+        : !qualified ? 'Practice only: paste or drop was blocked. Restart for a record-eligible sprint.'
+        : phase === 'running' ? 'You’re in the flow. Keep going!'
+        : 'No rush. The clock starts on your first character.'
+  const help = <HowToPlay><p>Type the passage exactly. The clock starts with your first character and uses a fixed deadline, even if you switch tabs. WPM is correct characters divided by 5 per minute. Accuracy counts the characters on screen, so Backspace helps. Pasting or dropping text makes the run practice only.</p></HowToPlay>
+  const durations = <Segmented label="Duration" className="solo-segmented" value={duration} onChange={choose} disabled={phase !== 'ready'}
+    options={[{ id: '15', label: '15s' }, { id: '30', label: '30s' }, { id: '60', label: '60s' }]} />
+
+  if (ended && final) return <>
+    <ResultScreen game="typing" outcome="done" status={status} title={`${final.wpm} WPM`} newBest={final.newBest}
       detail={qualified ? final.missed ? `Most missed: ${final.missed}` : 'No missed characters.' : 'Practice run. No record saved.'}
       stats={[{ label: 'Accuracy', value: `${final.accuracy}%` }, { label: 'Errors', value: final.errors },
-        { label: 'Best', value: bests[wpmKey] === undefined ? '—' : `${bests[wpmKey]} WPM` }]} />}
-    <div className="skill-time" aria-hidden="true"><i style={{ width: `${remaining / roundMs * 100}%` }} /></div>
+        { label: 'Best', value: bests[wpmKey] === undefined ? 'None yet' : `${bests[wpmKey]} WPM` }]}
+      primary={{ label: 'Play again', icon: 'restart', onClick: () => onReplay?.() }}
+      actions={onExit ? [{ label: 'Back to arcade', icon: 'grid', onClick: onExit }] : []} />
+    {help}
+  </>
+
+  return <Stage game="typing" className="game-content solo typing-game" ratio={1.5}
+    left={<>
+      <StatCard label="Time left" value={`${Math.ceil(remaining / 1000)}s`} />
+      <StatCard label={final ? 'Final WPM' : 'Live WPM'} value={score.wpm} />
+      <StatCard label="Accuracy" value={`${score.accuracy}%`} />
+      <StatCard label="Best" value={bests[wpmKey] !== undefined ? `${bests[wpmKey]} WPM` : 'None yet'} detail={bests[wpmKey] !== undefined ? `${bests[accuracyKey] ?? 100}% accurate` : undefined} />
+    </>}
+    right={durations}
+    status={<p id="game-typing-status" className={`game-status ${!qualified ? 'game-status-warning' : ''}`} role="status">{status}</p>}
+    board={<div className="skill-sheet">
+      <div className="skill-time" aria-hidden="true"><i style={{ width: `${remaining / roundMs * 100}%` }} /></div>
     <div className={`skill-typebox ${focused ? 'skill-typebox-focused' : ''} ${phase === 'done' ? 'skill-typebox-done' : ''}`}>
       <Passage target={target} value={value} done={phase === 'done'} />
       <label className="skill-sr" htmlFor="game-typing-input">Your typing area</label>
@@ -170,11 +193,6 @@ export function Typing({ bests, onRecord, onActive, onComplete, onActivity, onRe
         aria-describedby="game-typing-passage game-typing-status" />
       {!focused && phase !== 'done' && <span className="skill-focus-note" aria-hidden="true">Click or tap here to type</span>}
     </div>
-    <p id="game-typing-status" className={`game-status ${!qualified ? 'game-status-warning' : ''}`} role="status">
-      {phase === 'done' ? `${score.wpm} WPM at ${score.accuracy}% accuracy. ${qualified ? 'Sprint complete. Nicely focused!' : 'Practice only: paste or drop was attempted, so no record was saved.'}`
-        : !qualified ? 'Practice only: paste or drop was blocked. Restart for a record-eligible sprint.'
-        : phase === 'running' ? 'You’re in the flow. Keep going!'
-        : 'No rush. The clock starts on your first character.'}
-    </p>
-  </div>
+    </div>}
+    footer={help} />
 }

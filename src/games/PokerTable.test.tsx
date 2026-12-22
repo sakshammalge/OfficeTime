@@ -491,8 +491,8 @@ describe('creating a table with options', () => {
   it('sends the chosen turn time and starting chips', async () => {
     render(<Poker {...props} />)
     fireEvent.change(screen.getByLabelText('Your nickname'), { target: { value: 'Ann' } })
-    fireEvent.change(screen.getByLabelText('Turn time'), { target: { value: '15' } })
-    fireEvent.change(screen.getByLabelText('Starting chips'), { target: { value: '5000' } })
+    fireEvent.click(button('15 s'))
+    fireEvent.click(button((5000).toLocaleString()))
     fireEvent.click(button('Create table'))
     await act(async () => FakeSocket.last.open())
     expect(FakeSocket.last.messages()).toEqual([{ type: 'create', name: 'Ann', options: { turnSeconds: 15, stack: 5000 } }])

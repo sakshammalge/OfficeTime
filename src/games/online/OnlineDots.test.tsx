@@ -42,7 +42,7 @@ describe('OnlineDots', () => {
     const away = room({ game: 'dots', players: [base.room.players[0], { ...base.room.players[1], connected: false }] })
     const { rerender } = render(<OnlineDots {...base} room={away} view={dots({ slots: gone, turn: 1 })} send={vi.fn()} />)
     const list = screen.getByRole('list', { name: 'Players' }).textContent
-    expect(list).toContain('Kit2 boxesleft')
+    expect(list).toContain('KitLeft the game2 boxes')
     expect(status()).toBe('Sam is away. The host can remove them to carry on.')
     rerender(<OnlineDots {...base} view={dots({ slots: gone, stage: 'over', turn: null })} send={vi.fn()} />)
     const ranking = screen.getAllByRole('listitem').map(item => item.textContent)

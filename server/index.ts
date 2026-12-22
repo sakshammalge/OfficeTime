@@ -11,6 +11,7 @@ import type { BridgeOptions } from './companion.ts'
 import { createPokerServer } from './poker/socket.ts'
 import type { PokerServer, PokerServerOptions } from './poker/socket.ts'
 import { createRoomServer } from './rooms/socket.ts'
+import { createLookup, LOOKUP_PATH } from './lookup.ts'
 import type { RoomServer, RoomServerOptions } from './rooms/socket.ts'
 
 // Return true once the upgrade is handled (for example `wss.handleUpgrade(req, socket, head, ...)`). Anything else is destroyed.
@@ -51,6 +52,7 @@ export function createAppServer(options: AppOptions) {
   const bridge = createCompanionBridge(options.fetch ?? globalThis.fetch, options)
   const poker: PokerServer | null = options.poker === false ? null : createPokerServer({ access, ...options.poker })
   const rooms: RoomServer | null = options.rooms === false ? null : createRoomServer({ access, ...options.rooms })
+  const lookup = createLookup(access, rooms?.manager, poker?.manager)
   let rootReal: string | undefined
   let closing = false
   const upgraded = new Set<Duplex>()
@@ -101,6 +103,7 @@ export function createAppServer(options: AppOptions) {
       return
     }
     const fail = () => send(res, 500, 'Server error')
+    if (path === LOOKUP_PATH) { void lookup(req, res).catch(fail); return }
     if (path.startsWith('/api/companion')) { void bridge.handle(req, res, () => send(res, 404, 'Not found')).catch(fail); return }
     void serveStatic(req, res).catch(fail)
   })

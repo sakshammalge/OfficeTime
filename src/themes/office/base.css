@@ -1,0 +1,42 @@
+/* Paper, keys, tags and the pieces every game shares. */
+[data-theme='office'] { --paper-shadow: 0 1px 2px #2b20141a, 0 8px 18px #2b20141a; --manila-fill: linear-gradient(180deg, #f2e3b4, #ecd9a6 40%, #e3cc92); }
+[data-theme='office'] :is(h1, h2, h3, .of-folder strong, .of-resume-card strong) { font-variant-numeric: lining-nums; }
+[data-theme='office'] .of-page { width: 100%; max-width: 1440px; margin: 0 auto; padding: var(--space-4) clamp(16px, 3.4vw, 48px) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+[data-theme='office'] .of-sticky { margin: 0; padding: 22px 24px; background: linear-gradient(180deg, #f8df74, #f6d860); color: #22303c; box-shadow: 0 10px 18px #2b20142e; rotate: -1.2deg; overflow-wrap: anywhere; }
+
+/* A key drawn inside a larger button: it looks pressable, the whole card is what presses. */
+[data-theme='office'] .of-key { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid #b9b3a5; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 #b9b3a5, 0 2px 4px #2b20141a; font-weight: 600; white-space: nowrap; }
+[data-theme='office'] .of-key.is-primary { background: var(--accent); border-color: #1c486f; color: #fff; box-shadow: 0 2px 0 #163a5a, 0 3px 8px #245a8c40; }
+[data-theme='office'] button:hover > * > * > .of-key, [data-theme='office'] button:hover > .of-key { border-color: var(--accent); background: #f4f8fb; }
+[data-theme='office'] button:hover .of-key.is-primary { background: #1d4c77; }
+
+[data-theme='office'] .ui-button { border-radius: 4px; }
+[data-theme='office'] .ui-button.ui-button-primary:disabled { background: #cdd8e2; border-color: #b5c4d2; color: #40556a; opacity: 1; }
+[data-theme='office'] .ui-button-ghost { color: var(--accent); }
+[data-theme='office'] :is(button, a, input, select, textarea, summary, [tabindex='0']):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[data-theme='office'] .ui-input { border-color: #8d8778; border-radius: 3px; }
+
+[data-theme='office'] .ui-badge { border-radius: 3px; }
+
+/* Shared game pieces, for every game */
+[data-theme='office'] .game-content { --radius: 4px; }
+[data-theme='office'] .game-body > .game-content:not(.stage, .screen) { background: var(--surface); border-radius: 3px; box-shadow: var(--paper-shadow); }
+[data-theme='office'] .game-button { border-radius: 4px; border: 1px solid #1c486f; background: var(--accent); color: #fff; box-shadow: 0 2px 0 #163a5a; font-size: var(--t-m); font-weight: 600; }
+[data-theme='office'] .game-button-quiet { background: var(--surface); color: var(--text); border-color: #bdb7a8; box-shadow: 0 2px 0 #cbc5b6; }
+[data-theme='office'] .game-button:active:not(:disabled) { translate: 0 2px; box-shadow: none; }
+[data-theme='office'] .game-button:disabled { box-shadow: none; }
+[data-theme='office'] .game-status { background: var(--surface); border-color: var(--border); border-radius: 4px; box-shadow: var(--shadow-1); font-size: var(--t-m); font-weight: 600; }
+[data-theme='office'] .game-status-warning { border-left: 4px solid #8a5300; }
+[data-theme='office'] :is(.game-rules, .game-hint) { font-size: var(--t-s); }
+[data-theme='office'] .game-choice-label { font-family: var(--font-display); font-weight: 700; }
+[data-theme='office'] .game-choice-options { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid #8d9aa3; border-radius: 3px; overflow: hidden; background: #fff; padding: 0; }
+[data-theme='office'] .game-choice-options button { flex: 1; min-height: 44px; padding: 6px 14px; border: 0; border-radius: 0; box-shadow: -1px 0 0 #8d9aa3; background: #fff; color: var(--text); font-weight: 600; }
+[data-theme='office'] .game-choice-options button[aria-pressed='true'] { background: var(--text); color: #fff; }
+[data-theme='office'] .game-choice-options button:disabled { opacity: .5; }
+[data-theme='office'] .game-board-overlay { background: #e8e5deeb; color: var(--text); border-radius: 4px; }
+[data-theme='office'] .game-board-overlay :is(p, span, strong, h3) { color: var(--text); }
+[data-theme='office'] .help-dialog { border-radius: 4px; border: 10px solid #9b7048; }
+[data-theme='office'] .help-dialog::backdrop { background: #22303cb3; }
+[data-theme='office'] .help-sheet header { border-bottom: 3px double var(--text); padding-bottom: var(--space-3); }
+[data-theme='office'] .help-close { border-radius: 4px; }
+[data-theme='office'] .game-body > .game-photo-credits, [data-theme='office'] .stage ~ .game-photo-credits { margin-top: 8px; }

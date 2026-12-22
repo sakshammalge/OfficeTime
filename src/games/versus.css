@@ -1,0 +1,36 @@
+/* Layouts and moments shared by the versus games. Colours and faces come from the theme. */
+.vs-interlude { align-items: center; gap: var(--space-4); }
+.vs-interlude > .companion-slot { align-self: center; }
+.vs-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(100%, 480px); margin: 0 auto; padding: var(--space-6) var(--space-5); text-align: center; background: var(--surface); border: var(--edge); border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+.vs-card h3 { margin: 0; font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: var(--t-2xl); line-height: 1.15; }
+.vs-card h3:focus { outline: none; }
+.vs-card > p { margin: 0; color: var(--muted); line-height: 1.6; }
+.vs-pass { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
+.vs-pass > span { flex: none; width: 48px; height: 48px; opacity: .45; }
+.vs-pass > span.is-next { width: 72px; height: 72px; opacity: 1; }
+.vs-pass > span > * { width: 100%; height: 100%; }
+.vs-device { width: 120px; max-width: 34vw; fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.vs-arc { stroke: var(--accent); stroke-dasharray: 1 9; stroke-width: 4; }
+.vs-arrow { stroke: var(--accent); }
+.vs-device.is-back .vs-arc, .vs-device.is-back .vs-arrow { transform: scaleX(-1); transform-origin: center; }
+.vs-phone { fill: var(--raised); }
+.vs-scores { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-3); }
+
+.stage .vs-turn { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.vs-turn h3 { margin: 0; font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: var(--t-xl); line-height: 1.2; }
+.vs-turn h3:focus { outline: none; }
+.stage .vs-turn .game-status { width: 100%; }
+.vs-turn p { margin: 0; }
+
+/* One panel column beside a wide board. */
+.stage.vs-two { grid-template-columns: minmax(210px, 264px) minmax(0, var(--board-max, 1180px)); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'left status' 'left board' 'footer board' 'slot board'; }
+.stage.vs-two > .stage-right { display: none; }
+.stage.vs-two, .stage.vs-single { --board-w: 100%; }
+.stage.vs-single { grid-template-columns: minmax(0, 1100px); grid-template-rows: none; grid-template-areas: 'status' 'board' 'left' 'right' 'footer' 'slot'; }
+.stage.vs-single > :is(.stage-left, .stage-right):empty { display: none; }
+@media (max-width: 900px) {
+  .stage.vs-two, .stage.vs-single { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'status' 'board' 'left' 'footer' 'slot'; }
+  .stage.vs-single > .stage-right:not(:empty) { grid-area: auto; }
+}
+
+.screen.vs-interlude { margin-block: 0; }

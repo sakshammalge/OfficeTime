@@ -56,7 +56,7 @@ it('turns again during one drag without lifting', () => {
 
 it('records a finished run exactly once', () => {
   const game = setup()
-  fireEvent.click(screen.getByRole('button', { name: '▶ Start' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
   // Standing still, the villains find the hero three times over.
   for (let i = 0; i < 60 && !game.onComplete.mock.calls.length; i++) wait(5)
   wait(5)
@@ -65,6 +65,10 @@ it('records a finished run exactly once', () => {
   expect(game.onComplete.mock.calls).toEqual([['loss']])
   expect(game.onActive).toHaveBeenLastCalledWith(false)
   expect(screen.getByText('Villains bumped')).toBeTruthy()
-  fireEvent.keyDown(game.board, { key: ' ', code: 'Space' })
+  // The results have taken the board's place; Space on their focused heading still starts again.
+  const heading = screen.getByRole('heading', { name: 'Run over' })
+  expect(document.activeElement).toBe(heading)
+  wait(1)
+  fireEvent.keyDown(heading, { key: ' ', code: 'Space' })
   expect(game.onReplay).toHaveBeenCalledOnce()
 })

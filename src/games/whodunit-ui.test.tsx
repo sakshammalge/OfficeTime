@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import type { GameProps } from './shared'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Bollywood } from './Bollywood'
 import rosters from './whodunit-rosters.json'
@@ -13,10 +15,20 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
 const click = (name: string | RegExp) => act(() => { fireEvent.click(button(name)) })
 const props = () => ({ bests: {}, onRecord: vi.fn(), onActive: vi.fn(), onReplay: vi.fn(), onExit: vi.fn() })
+// What the panel does with the choice made on the setup.
+function WithSetup(p: GameProps) {
+  const [mode, setMode] = useState<GameProps['mode']>()
+  return <Bollywood {...p} mode={mode} onChooseMode={next => setMode(next === 'online' || !next ? undefined : next)} />
+}
+function start(opponent: string, category: string) {
+  click(new RegExp(`^${opponent}`))
+  click(category)
+  click('Start game')
+}
 function solo(category = 'Sitcom Characters') {
   const p = props()
-  const view = render(<Bollywood {...p} mode="solo" />)
-  click(new RegExp(category))
+  const view = render(<WithSetup {...p} />)
+  start('Against the computer', category)
   return { ...p, ...view }
 }
 
@@ -44,8 +56,8 @@ describe('Whodunit screens', () => {
     click('Rachel Green')
     expect(button('Guess Rachel Green').getAttribute('aria-pressed')).toBe('true')
     click('Confirm final guess')
-    expect(container.querySelector('.game-result')!.textContent).toContain('3 of 3 stars')
-    expect(container.querySelector('.game-result img')!.getAttribute('src')).toContain('rachel-green')
+    expect(container.querySelector('.result-screen')!.textContent).toContain('3 of 3 stars')
+    expect(container.querySelector('.wd-verdict img')!.getAttribute('src')).toContain('rachel-green')
     expect(screen.getByText('New personal best')).toBeTruthy()
     click('Play again')
     expect(onReplay).toHaveBeenCalled()
@@ -54,13 +66,14 @@ describe('Whodunit screens', () => {
   it('offers the last category again', () => {
     solo('Cricketers')
     cleanup()
-    render(<Bollywood {...props()} mode="solo" />)
-    expect(screen.getByText('Play again: Cricketers')).toBeTruthy()
+    render(<WithSetup {...props()} />)
+    expect(button('Cricketers').getAttribute('aria-pressed')).toBe('true')
+    expect(button('Bollywood').getAttribute('aria-pressed')).toBe('false')
   })
 
   it('undoes the last elimination in pass and play', () => {
-    render(<Bollywood {...props()} mode="duo" />)
-    click(/Sitcom Characters/)
+    render(<WithSetup {...props()} />)
+    start('Pass and play', 'Sitcom Characters')
     for (const [player, name] of [[1, 'Penny'], [2, 'Ted Mosby']] as const) {
       click(`I am Player ${player} - ready`)
       click(`Select ${name}`)

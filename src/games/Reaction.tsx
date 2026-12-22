@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
-import { HowToPlay, Metric, ResultCard } from './shared'
+import { ResultScreen } from './frame/ResultScreen'
+import { Stage } from './frame/Stage'
+import { StatCard } from './frame/StatCard'
+import { useThemeName } from './retro/theme'
+import { HowToPlay } from './shared'
+import { Target } from './skill-art'
 import type { GameProps } from './shared'
+import './retro/solo.css'
 import './skill.css'
 
 type Phase = 'ready' | 'waiting' | 'go' | 'result' | 'early' | 'hidden'
@@ -11,10 +17,9 @@ const messages: Record<Phase, { title: string; detail: string }> = {
   waiting: { title: 'Wait for GO…', detail: 'Not yet. Let the signal come to you.' },
   go: { title: 'GO!', detail: 'Tap now!' },
   result: { title: 'Quick thinking!', detail: 'Tap to try another round' },
-  early: { title: 'A little too eager', detail: 'False start — no record saved. Tap to retry.' },
+  early: { title: 'A little too eager', detail: 'False start, no record saved. Tap to retry.' },
   hidden: { title: 'Let’s try that again', detail: 'Page hidden: attempt invalidated. Tap to retry.' },
 }
-const icons: Record<Phase, string> = { ready: '◎', waiting: '✋', go: '⚡', result: '✓', early: '✕', hidden: '↻' }
 const tier = (ms: number) => ms < 220 ? 'Lightning quick' : ms < 270 ? 'Sharp reflexes' : ms < 340 ? 'Nice and steady' : 'Warming up'
 
 export function Reaction({ bests, onRecord, onActive, onComplete, onActivity, onReplay, onExit }: GameProps) {
@@ -23,10 +28,10 @@ export function Reaction({ bests, onRecord, onActive, onComplete, onActivity, on
   const [times, setTimes] = useState<number[]>([])
   const [falseStarts, setFalseStarts] = useState(0)
   const [newBest, setNewBest] = useState(false)
+  const theme = useThemeName()
   const goAt = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pressed = useRef(false)
-  const summary = useRef<HTMLDivElement>(null)
   const done = times.length >= SERIES
   const last = times.at(-1)
   const average = done ? Math.round(times.reduce((sum, time) => sum + time, 0) / SERIES) : null
@@ -50,9 +55,6 @@ export function Reaction({ bests, onRecord, onActive, onComplete, onActivity, on
     document.addEventListener('visibilitychange', hide)
     return () => { cancel(); document.removeEventListener('visibilitychange', hide); onActive(false) }
   }, [cancel, commit, onActive])
-  useEffect(() => {
-    if (done) summary.current?.querySelector('button')?.focus({ preventScroll: true })
-  }, [done])
 
   function tap() {
     if (document.hidden) {
@@ -118,30 +120,40 @@ export function Reaction({ bests, onRecord, onActive, onComplete, onActivity, on
     commit('ready')
   }
   const slowest = Math.max(1, ...times)
-  return <div className="game-content">
-    <div className="game-metrics skill-metrics"><Metric label="Last reaction" value={last === undefined ? '—' : `${last} ms`} />
-      <Metric label="Personal best" value={bests.reactionMs ? `${bests.reactionMs} ms` : 'Fresh start'} />
-      <Metric label="Best average" value={bests.reactionAvgMs ? `${bests.reactionAvgMs} ms` : 'Fresh start'} /></div>
-    <HowToPlay><p>Start an attempt, wait for the word GO, then tap as quickly as you can. Tapping early is a false start. Five valid tries make a series, and your average is saved. Keyboard: focus the pad and use Space or Enter. Switching tabs cancels the attempt.</p></HowToPlay>
-    <ol className="skill-series" aria-label={`Series of ${SERIES} attempts`}>
-      {Array.from({ length: SERIES }, (_, i) => <li key={i} className={times[i] ? 'skill-series-done' : ''}>
-        <span className="skill-series-bar" aria-hidden="true"><i style={{ height: times[i] ? `${Math.max(15, times[i] / slowest * 100)}%` : 0 }} /></span>
-        <span>{times[i] ? `${times[i]} ms` : `Try ${i + 1}`}</span>
-      </li>)}
-    </ol>
-    <p className="skill-note">False starts: {falseStarts}</p>
-    {done ? <div ref={summary} onKeyDown={event => { if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault() }}>
-      <ResultCard title={`${average} ms average`} detail={tier(average!)} newBest={newBest} onReplay={restart} onExit={onExit}
-        stats={[{ label: 'Fastest', value: `${Math.min(...times)} ms` }, { label: 'False starts', value: falseStarts }]} />
-    </div> : <button type="button" className={`game-reaction skill-pad game-reaction-${phase}`}
+  const status = phase === 'go' ? 'GO! React now.'
+    : phase === 'result' ? `Valid reaction: ${last} milliseconds.${done ? ` Series complete: ${average} ms average.` : ''}`
+    : `${messages[phase].title}. ${messages[phase].detail}`
+  const help = <HowToPlay><p>Start an attempt, wait for the word GO, then tap as quickly as you can. Tapping early is a false start. Five valid tries make a series, and your average is saved. Keyboard: focus the pad and use Space or Enter. Switching tabs cancels the attempt.</p></HowToPlay>
+  const series = <ol className="skill-series" aria-label={`Series of ${SERIES} attempts`}>
+    {Array.from({ length: SERIES }, (_, i) => <li key={i} className={times[i] ? 'skill-series-done' : ''}>
+      <span className="skill-series-bar" aria-hidden="true"><i style={{ height: times[i] ? `${Math.max(15, times[i] / slowest * 100)}%` : 0 }} /></span>
+      <span>{times[i] ? `${times[i]} ms` : `Try ${i + 1}`}</span>
+    </li>)}
+  </ol>
+
+  if (done) return <>
+    <ResultScreen game="reaction" outcome="done" status={status} title={`${average} ms average`} detail={tier(average!)} newBest={newBest}
+      stats={[{ label: 'Fastest', value: `${Math.min(...times)} ms` }, { label: 'Slowest', value: `${Math.max(...times)} ms` }, { label: 'False starts', value: falseStarts }]}
+      board={<div className="skill-extra">{series}</div>}
+      primary={{ label: 'Play again', icon: 'restart', onClick: restart }}
+      actions={onExit ? [{ label: 'Back to arcade', icon: 'grid', onClick: onExit }] : []} />
+    {help}
+  </>
+
+  return <Stage game="reaction" className="game-content solo reaction-game" ratio={1.15}
+    left={<>
+      <StatCard label="Last" value={last === undefined ? 'None' : `${last} ms`} />
+      <StatCard label="Personal best" value={bests.reactionMs ? `${bests.reactionMs} ms` : 'None yet'} />
+      <StatCard label="Best average" value={bests.reactionAvgMs ? `${bests.reactionAvgMs} ms` : 'None yet'} />
+    </>}
+    status={<p className="game-status" role="status">{status}</p>}
+    right={<div className="skill-panel">{series}<p className="skill-note">False starts: {falseStarts}</p></div>}
+    board={<button type="button" className={`game-reaction skill-pad game-reaction-${phase}`}
       onPointerDown={press} onClick={release}
       onKeyDown={event => { if (event.repeat && (event.key === 'Enter' || event.code === 'Space')) event.preventDefault() }}>
-      <span className="game-reaction-orbit" aria-hidden="true">{icons[phase]}</span>
+      <Target theme={theme} phase={phase} />
       <strong>{phase === 'result' ? `${last} ms` : messages[phase].title}</strong>
       <span>{messages[phase].detail}</span>
     </button>}
-    <p className="game-status" role="status">{phase === 'go' ? 'GO! React now.'
-      : phase === 'result' ? `Valid reaction: ${last} milliseconds.${done ? ` Series complete: ${average} ms average.` : ''}`
-      : `${messages[phase].title}. ${messages[phase].detail}`}</p>
-  </div>
+    footer={help} />
 }

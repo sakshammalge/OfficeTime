@@ -29,7 +29,7 @@ export function HoldButton({ label, children, onPress, onRelease, disabled = fal
   }, [disabled])
   useEffect(() => () => { if (held.current) { held.current = false; release.current() } }, [])
   const activates = (key: string) => key === 'Enter' || key === ' '
-  return <button type="button" className={`game-button game-button-quiet retro-hold ${className}`} aria-label={label} disabled={disabled}
+  return <button type="button" className={`ui-button ui-button-secondary retro-hold ${className}`} aria-label={label} disabled={disabled}
     onPointerDown={event => {
       if (event.button > 0) return
       event.preventDefault() // the board keeps keyboard focus

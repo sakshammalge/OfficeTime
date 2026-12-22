@@ -1,4 +1,5 @@
 import type { Direction } from '../rules'
+import { box, disc, line, scenery, shape, TAU, type Ctx } from '../retro/scenery'
 import { retroPalette, type ThemeName } from '../retro/theme'
 import { bonusValue, FLUSTER_WARNING, position, STEPS, villainPosition, type MazeGame, type Villain } from './engine'
 import { BONUS_SPOT, COLS, LIFT_DOOR, LIFT_FLOOR, ROWS, tileAt } from './mazes'
@@ -17,44 +18,13 @@ export const CAST: Record<ThemeName, { hero: string; power: string; bonus: strin
 }
 
 const LOOKS = {
-  anime: { floor: '#131019', speck: '#2a2537', top: '#3d3160', side: '#1f1833', edge: '#7b66b8', crumb: '#ffe3a3', fluster: '#4a5bd0', flash: '#dfe4f2', villains: ['#ff6f9f', '#6fa0ff', '#55dccd', '#c596ff'] },
-  heroes: { floor: '#0f1824', speck: '#1c2c40', top: '#274a6d', side: '#122236', edge: '#5590c4', crumb: '#ffd376', fluster: '#4363b8', flash: '#dfe4f2', villains: ['#ff6a5c', '#4fd6f0', '#ffb84d', '#c98bff'] },
-  office: { floor: '#fbf8f0', speck: '#e4e0d2', top: '#c8c6ae', side: '#8f8d74', edge: '#eeecd9', crumb: '#94631a', fluster: '#5d6f9e', flash: '#aab6da', villains: ['#b4376b', '#2b5fb3', '#c26a08', '#7445a8'] },
+  anime: { floor: '#173341', speck: '#21475a', top: '#35705f', side: '#1f463d', edge: '#6fbfa2', crumb: '#ffd58a', fluster: '#4a5bd0', flash: '#dfe4f2', villains: ['#ff9dc6', '#9fb4ff', '#ffd58a', '#b9a4ff'] },
+  heroes: { floor: '#0f1838', speck: '#1c2c5a', top: '#182a63', side: '#0a1438', edge: '#4f84ff', crumb: '#ffd23f', fluster: '#8a96c8', flash: '#fff6e0', villains: ['#e5383b', '#2bb59b', '#f4742e', '#a06cf0'] },
+  office: { floor: '#c3d1dc', speck: '#aebfcc', top: '#6d8294', side: '#43566a', edge: '#dbe3e9', crumb: '#8a5a12', fluster: '#5d6f9e', flash: '#8d9ccc', villains: ['#c0392b', '#245a8c', '#c26a08', '#7445a8'] },
 }
 
-type Ctx = CanvasRenderingContext2D
-const TAU = Math.PI * 2
 const centre = (tile: number) => (tile + 0.5) * TILE
 const noise = (x: number, y: number) => ((x * 73856093) ^ (y * 19349663)) >>> 0
-
-function disc(ctx: Ctx, x: number, y: number, r: number, fill: string) {
-  ctx.fillStyle = fill
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, TAU)
-  ctx.fill()
-}
-function box(ctx: Ctx, x: number, y: number, w: number, h: number, r: number | number[], fill: string) {
-  ctx.fillStyle = fill
-  ctx.beginPath()
-  ctx.roundRect(x, y, w, h, r)
-  ctx.fill()
-}
-function shape(ctx: Ctx, points: number[], fill: string) {
-  ctx.fillStyle = fill
-  ctx.beginPath()
-  for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1])
-  ctx.closePath()
-  ctx.fill()
-}
-function line(ctx: Ctx, points: number[], stroke: string, width: number) {
-  ctx.strokeStyle = stroke
-  ctx.lineWidth = width
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.beginPath()
-  for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1])
-  ctx.stroke()
-}
 
 function walls(ctx: Ctx, game: MazeGame, theme: ThemeName) {
   const look = LOOKS[theme]
@@ -69,6 +39,12 @@ function walls(ctx: Ctx, game: MazeGame, theme: ThemeName) {
     box(ctx, x0, top ? y0 : y0 + 4, x1 - x0, y1 - y0, round, top ? look.top : look.side)
     if (!top) continue
     if (!u) line(ctx, [x0 + (l ? 0 : 7), y0 + 1.5, x1 - (r ? 0 : 7), y0 + 1.5], look.edge, 2)
+    // The city blocks are inked all the way round, as on the cover.
+    if (theme === 'heroes') {
+      if (!d) line(ctx, [x0 + (l ? 0 : 7), y1 - 1, x1 - (r ? 0 : 7), y1 - 1], look.edge, 2)
+      if (!l) line(ctx, [x0 + 1, y0 + (u ? 0 : 7), x0 + 1, y1 - (d ? 0 : 7)], look.edge, 2)
+      if (!r) line(ctx, [x1 - 1, y0 + (u ? 0 : 7), x1 - 1, y1 - (d ? 0 : 7)], look.edge, 2)
+    }
     decorate(ctx, theme, x, y, noise(x, y))
   }
   // Where two arms of a block meet, trim the nub left in the inner corner.
@@ -84,13 +60,13 @@ function decorate(ctx: Ctx, theme: ThemeName, x: number, y: number, n: number) {
   const px = x * TILE, py = y * TILE
   if (theme === 'heroes') {
     for (let i = 0; i < 4; i++) {
-      const lit = (n >> i) % 5 === 0
-      ctx.fillStyle = lit ? '#ffd376' : '#17304a'
+      if ((n >> i) % 3) continue
+      ctx.fillStyle = (n >> i) % 5 === 0 ? '#ffd23f' : '#2c4796'
       ctx.fillRect(px + 7 + (i % 2) * 10, py + 6 + (i >> 1) * 9, 4, 5)
     }
   } else if (theme === 'anime') {
-    if (n % 3 === 0) { disc(ctx, px + 8 + n % 11, py + 9 + n % 7, 2.5, '#5d8a72'); disc(ctx, px + 12 + n % 11, py + 10 + n % 7, 1.6, '#5d8a72') }
-    if (n % 4 === 1) line(ctx, [px + 8, py + 17, px + 13, py + 13, px + 19, py + 14], '#57468a', 1.5)
+    for (let i = 0; i < 3; i++) disc(ctx, px + 7 + (n >> i) % 15, py + 6 + (n >> (i + 3)) % 13, 2.4, i % 2 ? '#3f8d74' : '#6cc4a4')
+    if (n % 9 === 0) disc(ctx, px + 9 + n % 11, py + 9 + n % 7, 2.2, '#ff9dc6')
   } else {
     if (n % 5 === 0) { box(ctx, px + 7, py + 6, 14, 10, 2, '#4d5548'); box(ctx, px + 9, py + 8, 10, 6, 1, '#a9d3c9'); ctx.fillStyle = '#4d5548'; ctx.fillRect(px + 12, py + 16, 4, 3) }
     else if (n % 5 === 1) box(ctx, px + 9, py + 8, 9, 9, 1, n % 2 ? '#f2d15c' : '#f0a8bd')
@@ -325,27 +301,30 @@ function villain(ctx: Ctx, game: MazeGame, theme: ThemeName, v: Villain, i: numb
 function banner(ctx: Ctx, theme: ThemeName, title: string, detail: string) {
   const colours = retroPalette(theme)
   const y = centre(11)
-  box(ctx, WIDTH / 2 - 150, y - 24, 300, detail ? 62 : 46, 14, colours.panel)
+  box(ctx, WIDTH / 2 - 150, y - 24, 300, detail ? 62 : 46, theme === 'anime' ? 18 : 5, colours.panel)
   ctx.strokeStyle = colours.accent; ctx.lineWidth = 2; ctx.stroke()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = colours.accent
-  ctx.font = '900 26px system-ui, sans-serif'
+  ctx.font = colours.font(26)
   ctx.fillText(title, WIDTH / 2, y)
   if (!detail) return
   ctx.fillStyle = colours.text
-  ctx.font = '600 16px system-ui, sans-serif'
+  ctx.font = colours.font(16)
   ctx.fillText(detail, WIDTH / 2, y + 24)
 }
 
-export function draw(ctx: Ctx, game: MazeGame, theme: ThemeName, time: number, reduced: boolean) {
+export function draw(ctx: Ctx, game: MazeGame, theme: ThemeName, time: number, reduced: boolean, ready = false) {
   const look = LOOKS[theme], colours = retroPalette(theme)
-  ctx.fillStyle = look.floor
-  ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  ctx.fillStyle = look.speck
-  for (let y = 1; y < ROWS; y++) for (let x = 1; x < COLS; x++) ctx.fillRect(x * TILE - 1, y * TILE - 1, 2, 2)
-  walls(ctx, game, theme)
-  lift(ctx, theme, colours.accent)
+  // Floor, walls and the lift never move within a level, so they are painted once.
+  scenery(ctx, `maze-${theme}-${game.level}`, WIDTH, HEIGHT, layer => {
+    layer.fillStyle = look.floor
+    layer.fillRect(0, 0, WIDTH, HEIGHT)
+    layer.fillStyle = look.speck
+    for (let y = 1; y < ROWS; y++) for (let x = 1; x < COLS; x++) layer.fillRect(x * TILE - 1, y * TILE - 1, 2, 2)
+    walls(layer, game, theme)
+    lift(layer, theme, theme === 'office' ? '#245a8c' : colours.accent)
+  })
 
   for (const at of game.crumbs) box(ctx, centre(at % COLS) - 3, centre(Math.floor(at / COLS)) - 3, 6, 6, 1.5, look.crumb)
   const pulse = reduced ? 1 : 1 + Math.sin(time * 6) * 0.14
@@ -386,17 +365,19 @@ export function draw(ctx: Ctx, game: MazeGame, theme: ThemeName, time: number, r
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = '900 18px system-ui, sans-serif'
+  ctx.font = colours.font(18)
   ctx.lineWidth = 4
-  ctx.strokeStyle = look.floor
-  ctx.fillStyle = colours.text
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = '#10142a'
+  ctx.fillStyle = '#ffffff'
   for (const popup of game.popups) {
     const y = centre(popup.y) - (reduced ? 12 : popup.age * 24)
     ctx.strokeText(`+${popup.points}`, centre(popup.x), y)
     ctx.fillText(`+${popup.points}`, centre(popup.x), y)
-    if (!reduced && popup.age < 0.4) for (let i = 0; i < 6; i++) disc(ctx, centre(popup.x) + Math.cos(i) * popup.age * 60, centre(popup.y) + Math.sin(i) * popup.age * 60, 2.5, colours.accent)
+    if (!reduced && popup.age < 0.4) for (let i = 0; i < 6; i++) disc(ctx, centre(popup.x) + Math.cos(i) * popup.age * 60, centre(popup.y) + Math.sin(i) * popup.age * 60, 2.5, look.crumb)
   }
 
+  if (ready) return
   if (game.mode === 'getset') banner(ctx, theme, 'Get set', `Level ${game.level}`)
   else if (game.mode === 'clear') banner(ctx, theme, `Level ${game.level + 1}`, `Maze cleared. Bonus now ${bonusValue(game.level + 1)}`)
   else if (dying) banner(ctx, theme, 'Caught!', '')

@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getKit, registerKit } from '../themes/kit'
 import { GamePanel } from './GamePanel'
 import type { GameId } from './GamePanel'
 import { hangmanThemes } from './hangman-words'
@@ -31,7 +32,7 @@ function renderSolo(game: GameId) {
   const onResult = vi.fn()
   const onMode = vi.fn()
   act(() => root.render(<GamePanel game={game} bests={{}} onRecord={onRecord} onBack={vi.fn()} onResult={onResult} onMode={onMode} />))
-  click(button('Play vs computer'))
+  click(labelled('Against the computer'))
   return { onRecord, onResult, onMode }
 }
 function button(text: string) {
@@ -53,22 +54,19 @@ function seeded(seed: number) {
     return state / 2 ** 32
   }
 }
-function setField(selector: string, value: string) {
-  const field = container.querySelector<HTMLSelectElement>(selector)!
-  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!
-  act(() => {
-    setter.call(field, value)
-    field.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-}
 function grid(label: string) {
   return container.querySelector(`[role="group"][aria-label="${label}"]`)!
 }
 
 describe('Battleship vs computer', () => {
+  // The painted backdrop is about a thousand SVG nodes that jsdom parses again on every screen of a full match.
+  const painted = getKit('anime')!
+  beforeEach(() => registerKit('anime', { ...painted, Backdrop: () => null }))
+  afterEach(() => registerKit('anime', painted))
   it('plays to completion and the computer never repeats a shot', () => {
     vi.spyOn(Math, 'random').mockImplementation(seeded(7))
     const { onRecord, onResult } = renderSolo('battleship')
+    click(button('Start game'))
     expect(onResult).not.toHaveBeenCalled()
     click(button('Random layout'))
     expect(container.textContent).toContain('5 / 5 ships placed')
@@ -104,8 +102,8 @@ describe('Hangman vs computer', () => {
   it('plays two rounds and reports the solved count', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const { onRecord, onResult } = renderSolo('hangman')
-    setField('select', '2')
-    act(() => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+    click(labelled('2'))
+    click(button('Start game'))
     const words = pickHangmanWords(hangmanThemes[0].words, 2, () => 0).map(word => normalizeHangmanWord(word).word!)
     expect(container.textContent).toContain('Round1 / 2')
 

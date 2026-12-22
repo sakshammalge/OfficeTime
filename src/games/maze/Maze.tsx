@@ -2,15 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { directionKey } from '../controls'
 import { RetroGame, type RetroPhase } from '../retro/RetroGame'
+import { touch } from '../retro/touch'
 import { useRetroSound, type RetroCue } from '../retro/sound'
+import { ResultScreen } from '../frame/ResultScreen'
+import { DPad } from '../retro/DPad'
+import { Keys } from '../retro/Keys'
+import { moveKeys } from '../retro/keyHints'
+import { Lives } from '../retro/Lives'
 import { useThemeName } from '../retro/theme'
 import { useCanvasLoop } from '../retro/useCanvasLoop'
 import { usePauseWhenAway } from '../retro/usePauseWhenAway'
 import type { Direction } from '../rules'
-import { Directions, ResultCard, type GameProps } from '../shared'
+import { HowToPlay, type GameProps } from '../shared'
 import { CAST, draw, HEIGHT, WIDTH } from './draw'
 import { createGame, step, steer, type MazeEvent, type MazeGame } from './engine'
-import './maze.css'
 
 const DRAG = 18
 const CUES: Record<MazeEvent, RetroCue> = { crumb: 'eat', power: 'power', bump: 'break', bonus: 'win', hurt: 'hurt', level: 'level', extra: 'level', over: 'over' }
@@ -91,7 +96,7 @@ export function Maze({ bests, onRecord, onActive, onComplete, onActivity, onRepl
         setHud(next)
       }
     },
-    draw: (ctx, time) => draw(ctx, game, theme, time, reduced),
+    draw: (ctx, time) => draw(ctx, game, theme, time, reduced, phaseRef.current === 'ready'),
   })
 
   // A drag can turn again and again without lifting: each turn starts a new measurement.
@@ -114,17 +119,26 @@ export function Maze({ bests, onRecord, onActive, onComplete, onActivity, onRepl
     : hud.flustered ? 'They are flustered. Bump them for bonus points.'
     : `Grab the ${cast.power} to turn the tables.`
 
-  return <div ref={root}
+  const best = Math.max(bests.mazeScore ?? 0, hud.score)
+  const help = <HowToPlay>
+    <p>Guide {cast.hero} and collect every crumb. Dodge {cast.villains.slice(0, 3).join(', ')} and {cast.villains[3]}.</p>
+    <p>{cast.villains[0]} heads straight for you, {cast.villains[1]} aims ahead of you, {cast.villains[2]} closes in from the other side and {cast.villains[3]} drifts off when near.</p>
+    <p>The {cast.power} fluster everyone: bump them for 200, 400, 800 and 1600. A ! above a villain means it is about to recover. The {cast.bonus} appears twice per maze. Extra life at 10,000.</p>
+    <p>Arrow keys or WASD, swipe or drag, or use the arrows. Early turns are remembered. Side tunnels wrap around. Space or P pauses.</p>
+  </HowToPlay>
+
+  return <div ref={root} className="solo-end"
     // Buttons must not steal focus from the board, or pressing one would pause the run.
     onPointerDown={event => { if ((event.target as Element).closest('button')) event.preventDefault() }}>
-    <RetroGame
-      metrics={[{ label: 'Score', value: hud.score }, { label: 'Lives', value: hud.lives }, { label: 'Level', value: hud.level },
-        { label: 'Best', value: Math.max(bests.mazeScore ?? 0, hud.score) }]}
+    <RetroGame game="maze"
+      metrics={[{ label: 'Score', value: hud.score.toLocaleString('en-US') }, { label: 'Best', value: best.toLocaleString('en-US') }, { label: 'Level', value: hud.level },
+        { label: 'Lives', value: <Lives theme={theme} lives={hud.lives} /> }]}
       status={status}
       phase={phase}
-      overlay={phase === 'ready' ? { title: 'CRUMB RUN', hint: 'Tap, press Space or an arrow to start' }
-        : phase === 'paused' ? { title: 'PAUSED', hint: 'Tap or press Space to resume' }
-        : { title: 'CAUGHT OUT', hint: '' }}
+      onReplay={onReplay}
+      overlay={phase === 'ready' ? { title: 'Maze Chase', hint: touch() ? 'Tap to start' : 'Tap, press Space or an arrow to start' }
+        : phase === 'paused' ? { title: 'Paused', hint: touch() ? 'Tap to resume' : 'Tap or press Space to resume' }
+        : { title: 'Caught out', hint: '' }}
       canvas={{ width: WIDTH, height: HEIGHT, ref: canvas, label: 'Maze Chase playfield. Arrow keys or W A S D to steer. Space or P to pause.' }}
       sound={sound}
       onToggle={toggle}
@@ -154,15 +168,14 @@ export function Maze({ bests, onRecord, onActive, onComplete, onActivity, onRepl
         },
         onPointerCancel: () => { drag.current = null },
       }}
-      controls={<div className="maze-pad"><Directions onMove={turn} disabled={phase === 'paused'} /></div>}
-      result={result && <ResultCard title="Run over" newBest={result.newBest} onReplay={onReplay} onExit={onExit}
-        stats={[{ label: 'Score', value: hud.score }, { label: 'Level', value: hud.level }, { label: 'Villains bumped', value: hud.bumped }, { label: 'Best', value: result.best }]} />}
-      help={<details className="game-howto"><summary>How to play</summary><div className="game-rules">
-        <p>Guide {cast.hero} and collect every crumb. Dodge {cast.villains.slice(0, 3).join(', ')} and {cast.villains[3]}.</p>
-        <p>{cast.villains[0]} heads straight for you, {cast.villains[1]} aims ahead of you, {cast.villains[2]} closes in from the other side and {cast.villains[3]} drifts off when near.</p>
-        <p>The {cast.power} fluster everyone: bump them for 200, 400, 800 and 1600. A ! above a villain means it is about to recover. The {cast.bonus} appears twice per maze. Extra life at 10,000.</p>
-        <p>Arrow keys or WASD, swipe or drag, or use the arrows. Early turns are remembered. Side tunnels wrap around. Space or P pauses.</p>
-      </div></details>}
+      controls={<div className="maze-pad"><DPad onMove={turn} disabled={phase === 'paused'} /></div>}
+      keys={<Keys rows={[[moveKeys, 'to steer'], [<kbd key="space">Space</kbd>, 'to pause']]} />}
+      result={result && <ResultScreen game="maze" outcome="done" status={status} title="Run over" newBest={result.newBest}
+        detail={`The chase ended on level ${hud.level}.`}
+        stats={[{ label: 'Score', value: hud.score.toLocaleString('en-US') }, { label: 'Level', value: hud.level }, { label: 'Villains bumped', value: hud.bumped }, { label: 'Best', value: result.best.toLocaleString('en-US') }]}
+        primary={{ label: 'Play again', icon: 'restart', onClick: () => onReplay?.() }}
+        actions={onExit ? [{ label: 'Back to arcade', icon: 'grid', onClick: onExit }] : []} />}
+      help={help}
     />
   </div>
 }

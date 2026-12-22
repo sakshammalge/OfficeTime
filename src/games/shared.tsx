@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import type { Direction } from './rules'
+import { createPortal } from 'react-dom'
+import { useGameBar } from '../shell/gameBar'
 import type { GameOutcome, PlayMoment } from '../companion/dialogue'
 import type { GameActivity } from '../companion/activity'
 
@@ -13,6 +15,8 @@ export type GameProps = {
   onComplete?: (outcome: GameOutcome) => void
   onActivity?: (event: GameActivity) => void
   mode?: 'solo' | 'duo'
+  // Only for games with their own combined setup screen: start playing, or null to go back to setup.
+  onChooseMode?: (mode: 'solo' | 'duo' | 'online' | null) => void
   onMoment?: (moment: PlayMoment) => void
   finish?: FinishClock
   onExit?: () => void
@@ -21,23 +25,12 @@ export type GameProps = {
   onBackToChoice?: () => void // online lobby: back to "who are you playing?"
 }
 
-export function Metric({ label, value }: { label: string; value: string | number }) {
-  return <div className="game-metric"><span>{label}</span><strong>{value}</strong></div>
-}
-
-export function Directions({ onMove, disabled = false }: {
-  onMove: (direction: Direction) => void
-  disabled?: boolean
-}) {
-  return <div className="game-directions" aria-label="Direction controls">
-    {(['up', 'left', 'down', 'right'] as Direction[]).map((direction, i) =>
-      <button className={`game-direction game-direction-${direction}`} type="button"
-        aria-label={`Move ${direction}`} disabled={disabled}
-        onClick={() => onMove(direction)} key={direction}>{['↑', '←', '↓', '→'][i]}</button>)}
-  </div>
-}
-
+// Under a game bar the rules move into its Help dialog.
 export function HowToPlay({ children }: { children: ReactNode }) {
+  const bar = useGameBar()
+  const add = bar?.addHelp
+  useEffect(() => add?.(), [add])
+  if (bar) return bar.helpHost && createPortal(children, bar.helpHost)
   return <details className="game-howto"><summary>How to play</summary><div className="game-rules">{children}</div></details>
 }
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 import { BASE_TITLE, initialState, STORAGE_KEY } from './lib/state'
@@ -19,17 +19,31 @@ vi.mock('../companion.config', async importOriginal => {
 })
 
 vi.mock('./games/GamePanel', () => ({
-  GamePanel: ({ game, onBack, onRestart, onMode, onMoment }: {
-    game: string; onBack: () => void; onRestart?: () => void; onMode?: (mode: 'solo' | 'duo' | null) => void
+  GamePanel: ({ game, finish, onBack, onRestart, onMode, onMoment }: {
+    game: string; finish?: { parts: string[] }; onBack: () => void; onRestart?: () => void; onMode?: (mode: 'solo' | 'duo' | null) => void
     onMoment?: (moment: PlayMoment) => void
-  }) => (<div>Playing {game}<button onClick={onBack}>Back to arcade</button>
+  }) => (<div>Playing {game}<output data-testid="bar-time">{finish?.parts.join(':')}</output><button onClick={onBack}>Back to arcade</button>
     <button onClick={() => onMode?.('duo')}>Play with a friend · pass &amp; play</button>
     <button onClick={() => onMode?.('solo')}>Play vs computer</button>
     <button onClick={() => { onRestart?.(); onMode?.(null) }}>Restart</button>
     {onMoment && <button onClick={() => onMoment({ game: 'tictactoe', event: 'win', board: 'XXXOO----' })}>Emit moment</button>}</div>),
 }))
 
+const nav = (name: string) => fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name }))
+const home = () => nav('Home')
+function play(name: string) {
+  if (!screen.queryByRole('heading', { name: 'The arcade' })) nav('Arcade')
+  fireEvent.click(screen.getByRole('button', { name: `Play ${name}` }))
+}
+function pickTheme(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: /^Theme:/ }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name }))
+}
+const editFinish = () => fireEvent.click(screen.getByRole('button', { name: 'Edit finish time' }))
+
 beforeEach(() => {
+  window.history.replaceState(null, '', '/')
+  sessionStorage.clear()
   localStorage.clear()
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2030, 0, 1, 16, 0, 0))
@@ -52,8 +66,8 @@ it('logs public controls for model review with chat closed and clears the feed a
   fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
-  fireEvent.click(screen.getByRole('button', { name: /Heroes/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Play 2048' }))
+  pickTheme('Heroes')
+  play('2048')
   await act(async () => vi.advanceTimersByTimeAsync(companionConfig.reviewIntervalMs))
   const batches = () => fetcher.mock.calls.filter(([url]) => String(url).endsWith('/chat')).map(([, init]) => JSON.parse(String(init?.body)))
   expect(batches()[0]).toMatchObject({ kind: 'review', context: { game: '2048', theme: 'heroes' }, activities: expect.arrayContaining([
@@ -61,13 +75,13 @@ it('logs public controls for model review with chat closed and clears the feed a
     { count: 1, event: { kind: 'interface', action: 'game-opened' } },
   ]) })
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Play Hangman' }))
+  play('Hangman')
   fireEvent.click(screen.getByRole('button', { name: 'Play with a friend · pass & play' }))
-  fireEvent.click(screen.getByRole('button', { name: /Anime/ }))
+  expect(screen.queryByRole('button', { name: /^Theme:/ })).toBeNull()
   await act(async () => vi.advanceTimersByTimeAsync(companionConfig.reviewIntervalMs))
   expect(batches()).toHaveLength(1)
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
-  fireEvent.click(screen.getByRole('button', { name: /Heroes/ }))
+  pickTheme('Anime')
   await act(async () => vi.advanceTimersByTimeAsync(companionConfig.reviewIntervalMs))
   expect(batches()[1].activities).toEqual([{ count: 1, event: { kind: 'interface', action: 'theme-changed' } }])
   expect(JSON.stringify(batches())).not.toContain('NEVER SEND THIS')
@@ -77,12 +91,12 @@ it('logs public controls for model review with chat closed and clears the feed a
 it('changes the desk companion when a theme button is clicked', () => {
   render(<App />)
   expect(screen.getByRole('button', { name: `Chat with ${anime}` })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /Heroes/ }))
+  pickTheme('Heroes')
   expect(screen.getByRole('button', { name: `Chat with ${heroes}` })).toBeTruthy()
   expect(screen.queryByRole('button', { name: `Chat with ${anime}` })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /Sitcom/ }))
+  pickTheme('Sitcom')
   expect(screen.getByRole('button', { name: `Chat with ${sitcom}` })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /Anime/ }))
+  pickTheme('Anime')
   expect(screen.getByRole('button', { name: `Chat with ${anime}` })).toBeTruthy()
 })
 
@@ -95,8 +109,10 @@ it('completes at zero, persists completion, and does not replay the celebration 
   expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('00 hours 00 minutes 00 seconds remaining')
   expect(screen.getByRole('status', { name: 'Site notice' }).textContent).toContain('countdown is complete')
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).timer.completed).toBe(true)
+  nav('Arcade')
   expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(16)
   first.unmount()
+  window.history.replaceState(null, '', '/')
   render(<App />)
   expect(screen.getByRole('heading', { name: 'You made it, adventurer.' })).toBeTruthy()
   expect(document.querySelector('.celebrate')).toBeNull()
@@ -106,13 +122,15 @@ it('only replaces a deadline on explicit form submission and preserves it when p
   const start = Date.now()
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialState, timer: { id: 'test', start, deadline: start + 3600000, completed: false } }))
   render(<App />)
+  expect(screen.queryByLabelText('Full-day finish time')).toBeNull()
+  editFinish()
   fireEvent.change(screen.getByLabelText('Full-day finish time'), { target: { value: '15:00' } })
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).timer.deadline).toBe(start + 3600000)
   fireEvent.click(screen.getByRole('button', { name: /Set new countdown/ }))
   const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
   expect(new Date(stored.timer.deadline).getDate()).toBe(2)
   expect(screen.getByRole('status', { name: 'Site notice' }).textContent).toContain('Tomorrow')
-  fireEvent.click(screen.getByRole('button', { name: 'Play Pixel Snake' }))
+  play('Pixel Snake')
   expect(screen.getByText('Playing snake')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).timer.deadline).toBe(stored.timer.deadline)
 })
@@ -121,7 +139,7 @@ it('hides the countdown only in Inner Clock while the deadline keeps running', (
   const start = Date.now()
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialState, timer: { id: 'test', start, deadline: start + 60000, completed: false } }))
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'Play Inner Clock' }))
+  play('Inner Clock')
   expect(screen.queryByRole('timer')).toBeNull()
   expect(document.querySelector('.compact-timer')).toBeNull()
   expect(screen.queryByRole('button', { name: /Edit finish time/ })).toBeNull()
@@ -130,10 +148,13 @@ it('hides the countdown only in Inner Clock while the deadline keeps running', (
   expect(screen.queryByRole('button', { name: 'Show desk companion' })).toBeNull()
   act(() => vi.advanceTimersByTime(10000))
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
-  expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('00 hours 00 minutes 50 seconds remaining')
-  fireEvent.click(screen.getByRole('button', { name: 'Play Pixel Snake' }))
   expect(document.querySelector('.compact-timer')).not.toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /Edit finish time/ }))
+  play('Pixel Snake')
+  expect(screen.getByTestId('bar-time').textContent).toBe('00:00:50')
+  fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
+  home()
+  expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('00 hours 00 minutes 50 seconds remaining')
+  editFinish()
   expect(screen.getByLabelText('Full-day finish time')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).timer.deadline).toBe(start + 60000)
 })
@@ -150,7 +171,7 @@ it('completes silently during Inner Clock without a late companion response or r
   fetcher.mockImplementationOnce(() => new Promise<Response>(done => { resolve = done }))
   fireEvent.change(screen.getByLabelText(`Message ${anime}`), { target: { value: 'Will this arrive too late?' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Play Inner Clock' }))
+  play('Inner Clock')
   await act(async () => {
     resolve(json({ text: 'LATE DIALOGUE', model: activeModel }))
     vi.advanceTimersByTime(2500)
@@ -161,6 +182,7 @@ it('completes silently during Inner Clock without a late companion response or r
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).timer.completed).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
   expect(screen.queryByText('LATE DIALOGUE')).toBeNull()
+  home()
   expect(document.querySelector('.celebrate')).toBeNull()
   expect(screen.getByRole('timer').getAttribute('aria-label')).toContain('00 seconds')
   expect(fetcher).toHaveBeenCalledTimes(2)
@@ -179,10 +201,11 @@ it('does not resume a delayed completion chime after entering and leaving Inner 
     createOscillator = createOscillator
   })
   render(<App />)
+  editFinish()
   await act(async () => fireEvent.click(screen.getByRole('button', { name: /Sound off/ })))
   act(() => vi.advanceTimersByTime(2500))
   expect(resume).toHaveBeenCalledTimes(2)
-  fireEvent.click(screen.getByRole('button', { name: 'Play Inner Clock' }))
+  play('Inner Clock')
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
   await act(async () => release())
   expect(createOscillator).not.toHaveBeenCalled()
@@ -195,10 +218,12 @@ it('mirrors the countdown in the tab title and restores the plain title when hid
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   render(<App />)
   expect(document.title).toBe('1:31 left · Office Sidequests')
-  fireEvent.click(screen.getByRole('button', { name: 'Play Inner Clock' }))
+  play('Inner Clock')
   expect(document.title).toBe(BASE_TITLE)
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
   expect(document.title).toBe('1:31 left · Office Sidequests')
+  home()
+  editFinish()
   fireEvent.click(screen.getByRole('button', { name: 'Clear timer' }))
   expect(document.title).toBe(BASE_TITLE)
 })
@@ -214,7 +239,7 @@ it('shows the finish message in the tab title after completion', () => {
 
 it('persists theme choice with sound off by default', () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'Heroes' }))
+  pickTheme('Heroes')
   expect(document.documentElement.dataset.theme).toBe('heroes')
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).theme).toBe('heroes')
   expect(screen.getByRole('button', { name: /Sound off/ }).getAttribute('aria-pressed')).toBe('false')
@@ -224,6 +249,7 @@ it('makes storage write failures visible while leaving the app usable', () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Quota exceeded') })
   render(<App />)
   expect(screen.getByRole('status', { name: 'Site notice' }).textContent).toContain('Changes cannot be saved')
+  nav('Arcade')
   expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(16)
 })
 
@@ -233,14 +259,15 @@ it.each([['Hangman', 'hangman'], ['Battleship', 'battleship']])('opens %s withou
     ...initialState, bests: { snakeScore: 12 }, timer: { id: 'existing', start, deadline: start + 60000, completed: false },
   }))
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: `Play ${name}` }))
+  play(name)
   expect(screen.getByText(`Playing ${id}`)).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Play with a friend · pass & play' }))
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
-  expect(document.querySelector('.compact-timer')).not.toBeNull()
+  expect(screen.getByTestId('bar-time').textContent).toBe('00:01:00')
   act(() => vi.advanceTimersByTime(10000))
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
+  home()
   expect(screen.getByRole('timer').getAttribute('aria-label')).toContain('50 seconds')
   const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
   expect(stored.bests).toEqual({ snakeScore: 12 })
@@ -249,7 +276,7 @@ it.each([['Hangman', 'hangman'], ['Battleship', 'battleship']])('opens %s withou
 
 it('shows the companion only when playing the computer and re-privatizes on restart', () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'Play Battleship' }))
+  play('Battleship')
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Play vs computer' }))
   expect(screen.getByRole('region', { name: 'Desk companion' })).toBeTruthy()
@@ -260,7 +287,7 @@ it('shows the companion only when playing the computer and re-privatizes on rest
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Play vs computer' }))
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Play Hangman' }))
+  play('Hangman')
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
 })
 
@@ -269,21 +296,22 @@ it('labels the two-player cards with both modes and sends moments only from tict
   const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => String(url).endsWith('/status') ?
     json({ model: activeModel }) : json({ text: 'The computer says hi.', model: activeModel }))
   render(<App />)
-  for (const name of ['Whodunit', 'Hangman', 'Battleship']) {
-    expect(screen.getByRole('button', { name: `Play ${name}` }).textContent).toContain('1–2 PLAYERS · VS COMPUTER OR PASS & PLAY')
+  nav('Arcade')
+  for (const [name, players] of [['Whodunit', '1 or 2 players'], ['Hangman', '2 to 8 players'], ['Battleship', '1 or 2 players']]) {
+    expect(screen.getByRole('button', { name: `Play ${name}` }).textContent).toContain(players)
   }
   fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Play Hangman' }))
+  play('Hangman')
   expect(screen.queryByRole('button', { name: 'Emit moment' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Play Tic-Tac-Tactics' }))
+  play('Tic-Tac-Tactics')
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Emit moment' })))
   const bodies = fetcher.mock.calls.filter(([url]) => String(url).endsWith('/chat')).map(([, init]) => JSON.parse(String(init?.body)))
   expect(bodies).toEqual([{ character: themeCharacters.anime, kind: 'commentary', moment: { game: 'tictactoe', event: 'win', board: 'XXXOO----' } }])
   expect(screen.getByText('The computer says hi.')).toBeTruthy()
-  expect(screen.getByText(/ROOTING FOR THE COMPUTER/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Dismiss companion reaction' })).toBeTruthy()
 })
 
 it('hides the companion and tells it nothing while poker is open, even after it was connected', async () => {
@@ -294,10 +322,10 @@ it('hides the companion and tells it nothing while poker is open, even after it 
   fireEvent.click(screen.getByRole('button', { name: `Chat with ${anime}` }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Connect locally' })))
   fireEvent.click(screen.getByRole('button', { name: 'Close companion chat' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Play Poker' }))
+  play('Poker')
   expect(screen.getByText('Playing poker')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /Heroes/ }))
+  expect(screen.queryByRole('button', { name: /^Theme:/ })).toBeNull()
   await act(async () => vi.advanceTimersByTimeAsync(companionConfig.reviewIntervalMs * 3))
   fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()

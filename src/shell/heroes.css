@@ -1,0 +1,77 @@
+/* Hero bars: slanted yellow plates with a red drop behind the current page and the game name. */
+[data-theme='heroes'] .app:not(.has-game) #main { max-width: 1520px; padding-inline: clamp(16px, 2vw, 40px); padding-top: 0; }
+[data-theme='heroes'] .app.page-arcade #main { padding-top: 16px; }
+[data-theme='heroes'] .topbar { min-height: 80px; padding-inline: max(clamp(12px, 2vw, 40px), calc((100% - 1440px) / 2)); }
+[data-theme='heroes'] .topbar nav { gap: 8px; margin-left: clamp(0px, 4vw, 56px); }
+[data-theme='heroes'] .topbar nav a { padding-inline: 20px; font-weight: 600; }
+[data-theme='heroes'] .topbar nav a:hover { color: var(--accent); }
+[data-theme='heroes'] .topbar nav a[aria-current], [data-theme='heroes'] .gamebar-name { position: relative; isolation: isolate; color: var(--on-accent); }
+[data-theme='heroes'] .topbar nav a[aria-current]::before, [data-theme='heroes'] .gamebar-name::before { content: ''; position: absolute; z-index: -1; inset: 2px 0; background: var(--accent); border: 2px solid var(--ink); box-shadow: 5px 4px 0 var(--accent-2); transform: skewX(-12deg); }
+[data-theme='heroes'] .gamebar-name { overflow: visible; padding: 4px 22px 6px; margin-left: 4px; font: italic 900 30px/1.1 var(--font-display); text-transform: uppercase; }
+[data-theme='heroes'] :is(.compact-timer, .theme-button) { background: var(--surface); border: 2px solid var(--raised); border-radius: 3px; }
+[data-theme='heroes'] .theme-button { font-weight: 700; font-size: var(--t-m); }
+[data-theme='heroes'] .theme-button:hover { border-color: var(--accent); }
+[data-theme='heroes'] .theme-mark { display: none; }
+[data-theme='heroes'] .theme-button::before { content: ''; width: 18px; height: 20px; background: var(--accent); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 20'%3E%3Cpath d='M10.5 0L1 11.5h6L6 20l11-12.5h-7z'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-theme='heroes'] .theme-list { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 3px; box-shadow: 6px 6px 0 var(--ink); --text: #0b1020; --muted: #3d4766; }
+[data-theme='heroes'] .theme-list button { color: var(--ink); }
+[data-theme='heroes'] .theme-list button:is(:hover, :focus-visible) { background: #f2dfae; }
+[data-theme='heroes'] .theme-list button[aria-checked='true'] { background: var(--accent); }
+[data-theme='heroes'] .theme-list strong { font: italic 900 20px/1.1 var(--font-display); text-transform: uppercase; }
+[data-theme='heroes'] .compact-digits { font-size: 28px; font-weight: 900; }
+[data-theme='heroes'] .compact-digits b { font-weight: 900; }
+[data-theme='heroes'] .app.has-game :is(.stage, .h-setup) { padding-top: 10px; }
+[data-theme='heroes'] .gamebar { background: var(--ink); border-bottom-color: var(--ink); }
+[data-theme='heroes'] .gamebar .ui-button.ui-button { box-shadow: none; border: 2px solid var(--raised); background: var(--surface); color: var(--text); outline: 0; transform: none; font: 700 var(--t-m) var(--font-body); }
+[data-theme='heroes'] .gamebar .ui-button.ui-button:hover { border-color: var(--accent); }
+[data-theme='heroes'] .gamebar .ui-button.ui-button:focus-visible { outline: 3px solid var(--focus); }
+
+[data-theme='heroes'] .toast { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 3px; box-shadow: 6px 6px 0 var(--ink); font-weight: 600; }
+[data-theme='heroes'] .toast .ui-button { color: var(--ink); }
+[data-theme='heroes'] .help-dialog { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 3px; box-shadow: 10px 10px 0 var(--accent-3); --text: #0b1020; --muted: #3d4766; }
+[data-theme='heroes'] .help-sheet h2 { font: italic 900 28px/1.05 var(--font-display); text-transform: uppercase; }
+[data-theme='heroes'] .help-close:hover { background: var(--accent); }
+[data-theme='heroes'] .help-close:focus-visible { outline: 3px solid var(--ink); }
+[data-theme='heroes'] .site-footer { padding-top: 24px; }
+[data-theme='heroes'] .site-footer p { max-width: 90ch; margin-inline: auto; }
+
+@media (max-width: 980px) and (min-width: 701px) {
+  [data-theme='heroes'] .topbar nav { gap: 4px; margin-left: 0; }
+  [data-theme='heroes'] .topbar nav a { padding-inline: 10px; }
+  [data-theme='heroes'] .topbar .logo { font-size: 19px; gap: 6px; }
+  [data-theme='heroes'] .topbar:has(.compact-timer) .compact-digits { font-size: 22px; }
+  [data-theme='heroes'] .topbar:has(.compact-timer) .theme-button { gap: 0; font-size: 0; }
+}
+
+@media (max-width: 700px) {
+  [data-theme='heroes'] .app:not(.has-game) #main { padding-inline: 16px; }
+  [data-theme='heroes'] .app.page-arcade #main { padding-top: 16px; }
+  [data-theme='heroes'] .topbar { min-height: 56px; padding-inline: 12px 8px; }
+  [data-theme='heroes'] .logo { font-size: 21px; gap: 8px; }
+  [data-theme='heroes'] .logo-mark { width: 30px; height: 30px; }
+  [data-theme='heroes'] .theme-button { gap: 6px; padding-inline: 10px; }
+  [data-theme='heroes'] .theme-button .ui-icon[data-icon='chevron-down'] { display: none; }
+  [data-theme='heroes'] .topbar .compact-timer { border: 0; background: none; color: var(--accent); }
+  [data-theme='heroes'] .topbar .compact-digits { font-size: 22px; }
+  [data-theme='heroes'] .topbar:has(.compact-timer) .logo { font-size: 18px; gap: 6px; }
+  [data-theme='heroes'] .topbar:has(.compact-timer) .logo-mark { width: 26px; height: 26px; }
+  [data-theme='heroes'] .topbar:has(.compact-timer) .theme-button { border-color: transparent; background: none; gap: 0; }
+  [data-theme='heroes'] .gamebar .ui-button.ui-button { border-color: transparent; background: none; }
+  [data-theme='heroes'] .gamebar .compact-digits { font-size: 21px; color: var(--accent); }
+  [data-theme='heroes'] .gamebar-name { font-size: 20px; padding-inline: 12px; margin-left: 2px; }
+  [data-theme='heroes'] .tabbar { background: var(--surface); border-top: 3px solid var(--border); }
+  [data-theme='heroes'] .tabbar a[aria-current] { background: var(--accent); color: var(--on-accent); }
+}
+@media (max-width: 400px) {
+  [data-theme='heroes'] .gamebar-name { font-size: 18px; padding-inline: 8px; }
+  [data-theme='heroes'] .logo, [data-theme='heroes'] .topbar:has(.compact-timer) .logo { font-size: 16px; }
+  [data-theme='heroes'] .logo-mark { width: 26px; height: 26px; }
+}
+[data-theme='heroes'] .app.has-game:has(.game-panel > .topbar) { --bar-h: 80px; }
+@media (max-width: 700px) { [data-theme='heroes'] .app.has-game:has(.game-panel > .topbar) { --bar-h: 56px; } }
+/* The name plate and time already give the phone bar its depth, so the game starts close under it. */
+@media (max-width: 700px) {
+  [data-theme='heroes'] .gamebar { margin-bottom: 8px; padding-block: 4px; }
+  [data-theme='heroes'] .gamebar:has(.gamebar-restart) .compact-timer { line-height: 1; }
+  [data-theme='heroes'] .app.has-game :is(.stage, .h-setup) { padding-top: 0; }
+}

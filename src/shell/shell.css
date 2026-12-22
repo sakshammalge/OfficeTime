@@ -1,0 +1,104 @@
+/* The bars, toast, help dialog and footer. Theme looks are in anime.css, heroes.css and office.css beside this file. */
+@import url('./anime.css');
+@import url('./heroes.css');
+@import url('./office.css');
+
+:root { --bar-h: 72px; }
+.app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+#main { flex: 1; width: 100%; max-width: 1408px; margin: 0 auto; padding: var(--space-4) clamp(16px, 4.4vw, 64px) var(--space-6); min-width: 0; }
+#main:focus, #main h1:focus { outline: none; }
+.has-game { --bar-h: 64px; }
+.has-game #main { padding-top: 0; padding-bottom: var(--space-4); max-width: 1920px; padding-inline: clamp(10px, 1.7vw, 24px); }
+.skip-link { position: fixed; top: -80px; left: 20px; z-index: 60; min-height: 44px; padding: 10px 16px; background: var(--accent); color: var(--on-accent); border-radius: var(--radius-s); }
+.skip-link:focus { top: 10px; }
+
+.topbar { display: flex; align-items: center; gap: clamp(16px, 3.5vw, 56px); min-height: var(--bar-h); padding: 8px max(16px, calc((100% - 1280px) / 2)); }
+.brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; }
+.topbar nav { display: flex; gap: var(--space-2); }
+.topbar nav a { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.topbar nav a:hover, .topbar nav a[aria-current] { color: var(--text); }
+.topbar nav a[aria-current] { font-weight: 700; }
+.topbar-end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.compact-timer { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-m); white-space: nowrap; }
+.compact-timer .ui-icon { color: var(--accent); }
+.compact-digits { display: inline-flex; align-items: center; gap: 2px; font-family: var(--font-display); font-style: var(--display-style); font-size: 18px; font-variant-numeric: tabular-nums; }
+.compact-digits b { font-weight: var(--display-weight); }
+.compact-digits i { font-style: inherit; }
+
+.theme-menu { position: relative; }
+.theme-button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-m); font-weight: 600; font-size: var(--t-s); }
+.theme-button:hover { border-color: var(--accent); }
+.theme-mark { color: var(--accent); }
+.theme-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; display: grid; min-width: 210px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow-2); }
+.theme-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 12px; text-align: left; background: none; border-radius: var(--radius-s); }
+.theme-list button:hover, .theme-list button:focus-visible { background: var(--accent-soft); }
+.theme-list button span { display: grid; }
+.theme-list small { font-size: var(--t-xs); color: var(--muted); }
+
+.gamebar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--space-4); min-height: var(--bar-h); margin: 0 calc(-1 * clamp(10px, 1.7vw, 24px)) var(--space-4); padding: 8px clamp(10px, 1.7vw, 24px); background: var(--surface); border-bottom: 1px solid var(--border); }
+.gamebar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 21px; }
+.gamebar-end { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.gamebar-restart { padding-inline: 14px; }
+
+.help-dialog { width: min(520px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 32px)); padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+.help-dialog[open] { position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 50; }
+.help-dialog::backdrop { background: #05040ab3; }
+.help-sheet { padding: var(--space-5); }
+.help-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.help-sheet h2 { font-size: var(--t-l); }
+.help-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -10px -10px 0 0; background: none; border-radius: var(--radius-s); }
+.help-close:hover { background: var(--accent-soft); }
+.help-body p { margin-bottom: var(--space-3); line-height: 1.6; }
+.help-body .game-rules, .help-body.game-rules { margin: 0; color: var(--text); font-size: var(--t-m); }
+
+.toast { position: fixed; z-index: 45; left: 50%; top: calc(var(--bar-h) + 8px); translate: -50% 0; display: flex; align-items: center; gap: var(--space-2); width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 6px 6px 6px 16px; background: var(--raised); border: 1px solid var(--accent); border-radius: var(--radius-m); box-shadow: var(--shadow-2); font-size: var(--t-s); }
+.toast p { padding-block: 6px; }
+
+.site-footer { width: 100%; max-width: 1408px; margin: 0 auto; padding: var(--space-4) clamp(16px, 4.4vw, 64px) var(--space-5); font-size: var(--t-xs); color: var(--muted); text-align: center; }
+.tabbar { display: none; }
+
+@media (max-width: 700px) {
+  :root, .has-game { --bar-h: 56px; }
+  #main { padding-inline: 16px; padding-bottom: var(--space-5); }
+  .topbar { gap: var(--space-2); padding-inline: 12px; }
+  .topbar nav { display: none; }
+  .topbar:has(.compact-timer) :is(.theme-current, .theme-button .ui-icon[data-icon='chevron-down']) { display: none; }
+  .topbar:has(.compact-timer) .theme-button { width: 44px; justify-content: center; padding: 0; }
+  .topbar .compact-timer { padding: 0 8px; border-color: transparent; background: none; }
+  .topbar .compact-timer .ui-icon { display: none; }
+  .gamebar { gap: var(--space-2); }
+  .gamebar-name { font-size: 17px; }
+  .gamebar-end { gap: 2px; }
+  .gamebar-back, .gamebar-restart { width: 44px; min-width: 44px; padding: 0; }
+  .gamebar-back > span[aria-hidden], .gamebar-restart > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gamebar .compact-timer { padding: 0 4px; border: 0; background: none; gap: 0; }
+  .gamebar .compact-timer .ui-icon { display: none; }
+  .gamebar .compact-digits { font-size: 15px; gap: 0; }
+  .toast { top: auto; bottom: 84px; }
+  .app:not(.has-game) .tabbar, .has-game .tabbar { position: sticky; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+  .has-game .tabbar { position: fixed; left: 0; right: 0; }
+  .has-game #main:has(.tabbar) { padding-bottom: 92px; }
+  .tabbar :is(a, button) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 2px; background: none; border-radius: var(--radius-s); color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
+  .tabbar a[aria-current] { color: var(--accent); background: var(--accent-soft); }
+  .tabbar button:disabled { opacity: .4; }
+}
+/* The narrowest phones have no room for the name on one line beside the time. */
+@media (max-width: 360px) { [data-theme] .topbar:has(.compact-timer) .logo .logo-word { white-space: normal; font-size: 14px; line-height: 1.1; } }
+/* A room lobby wears the site's bar from inside the game: full width, above the backdrop, at the site's height. */
+.game-panel > .topbar { position: relative; z-index: 20; }
+.app.has-game:has(.game-panel > .topbar) { --bar-h: 72px; }
+.app.has-game:has(.game-panel > .topbar) #main { max-width: none; padding-inline: 0; }
+.game-panel > .topbar ~ .game-body { padding-inline: clamp(16px, 4.4vw, 64px); }
+@media (max-width: 700px) {
+  .app.has-game:has(.game-panel > .topbar) { --bar-h: 56px; }
+  .game-panel > .topbar ~ .game-body { padding-inline: 16px; }
+}
+/* Restart, sound and help leave no room beside the name on a phone, so the time goes under it. */
+@media (max-width: 520px) {
+  .gamebar:has(.gamebar-restart):has(.compact-timer) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-columns: auto; grid-auto-flow: column; align-content: center; row-gap: 0; }
+  .gamebar:has(.gamebar-restart):has(.compact-timer) .gamebar-end { display: contents; }
+  .gamebar:has(.gamebar-restart):has(.compact-timer) :is(.gamebar-back, .ui-button, .ui-icon-button) { grid-row: 1 / 3; align-self: center; }
+  .gamebar:has(.gamebar-restart):has(.compact-timer) .gamebar-name { grid-column: 2; grid-row: 1; justify-self: start; max-width: 100%; }
+  .gamebar:has(.gamebar-restart) .compact-timer { grid-column: 2; grid-row: 2; justify-self: start; min-height: 0; margin-left: 2px; }
+}
+@media (max-width: 360px) { .theme-current, .theme-button .ui-icon[data-icon='chevron-down'] { display: none; } .gamebar-name { font-size: 15px; } }

@@ -25,7 +25,8 @@ describe('FourRow against the computer', () => {
     for (let i = 0; i < 4; i++) { drop(1); think() }
     expect(status()).toBe('Four in a row! You beat Clever.')
     view.rerender(<FourRow {...spies} mode="solo" onComplete={spies.onComplete} />)
-    drop(2)
+    // The result takes the board's place, so no more discs can be dropped.
+    expect(screen.queryByRole('button', { name: /^Column / })).toBeNull()
     think()
     expect(spies.onRecord.mock.calls).toEqual([['fourWinsClever', 1, 'add']])
     expect(spies.onComplete.mock.calls).toEqual([['win']])
@@ -48,7 +49,8 @@ describe('FourRow against the computer', () => {
     expect(undo().disabled).toBe(true)
     for (let left = 3; left > 0; left--) {
       drop(1)
-      expect((screen.getByRole('button', { name: 'Expert' }) as HTMLButtonElement).disabled).toBe(true)
+      // The level is chosen on the setup screen, so it cannot change during a game.
+      expect(screen.queryByRole('button', { name: 'Expert' })).toBeNull()
       think()
       expect(undo().textContent).toBe(`Undo (${left} left)`)
       act(() => { fireEvent.click(undo()) })
@@ -61,8 +63,12 @@ describe('FourRow against the computer', () => {
   })
 
   it('has no undo on Expert', () => {
-    render(<FourRow {...props()} mode="solo" />)
+    const spies = { ...props(), onChooseMode: vi.fn() }
+    const view = render(<FourRow {...spies} />)
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Expert' })) })
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Start game' })) })
+    expect(spies.onChooseMode).toHaveBeenCalledExactlyOnceWith('solo')
+    view.rerender(<FourRow {...spies} mode="solo" />)
     think()
     drop(1)
     think()
@@ -94,7 +100,7 @@ describe('FourRow pass and play', () => {
     act(() => { fireEvent.change(screen.getByLabelText('Player 2 name'), { target: { value: 'Sam' } }) })
     for (const n of [1, 2, 1, 2, 1, 2, 1]) drop(n)
     expect(status()).toBe('Player 1 lines up four.')
-    drop(3)
+    expect(screen.queryByRole('button', { name: /^Column / })).toBeNull()
     expect(spies.onComplete.mock.calls).toEqual([['player-1-win']])
     expect(spies.onRecord).not.toHaveBeenCalled()
     expect(screen.getByText('Sam starts the next game.')).toBeTruthy()

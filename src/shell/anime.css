@@ -1,0 +1,56 @@
+/* Anime bars: soft pills over the sky and a crescent under the current page. */
+[data-theme='anime'] {
+  .app { overflow-x: clip; }
+  .app:is(:not(.has-game), :has(.game-panel > .topbar)) { --bar-h: 76px; }
+  .app .topbar { position: relative; z-index: 5; height: var(--bar-h); padding-inline: max(clamp(16px, 4.4vw, 64px), calc((100% - 1280px) / 2)); }
+  .topbar nav { gap: 8px; }
+  .topbar nav a { justify-content: center; color: #d3ccee; }
+  .topbar nav a:is(:hover, [aria-current]) { color: var(--text); }
+  .topbar nav a[aria-current]::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: -3px; width: 11px; height: 11px; border-radius: 50%; box-shadow: inset -3px -2px 0 var(--accent-2); rotate: -12deg; }
+  .compact-timer, .theme-button { border-radius: 999px; background: #15122bd1; border: 1px solid #4a4080; }
+  .compact-timer { padding-inline: 16px; }
+  .compact-timer .ui-icon { display: none; }
+  .compact-timer::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset -4px -2px 0 var(--accent-2); rotate: -12deg; }
+  .compact-digits { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+  .theme-button { padding-inline: 16px; font-size: 15px; }
+  .theme-mark { display: none; }
+  .theme-button::before { content: ''; width: 18px; height: 18px; flex: none; background: var(--accent); -webkit-mask: var(--palette) center / contain no-repeat; mask: var(--palette) center / contain no-repeat; --palette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.500s0-2.500 1.500-2.500h3c2 0 3-1.500 3-4 0-5-4-9-9-9z'/%3E%3Cpath d='M7.500 11h.01M10 7h.01M15 7h.01M17.500 11h.01' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  .theme-list { background: #211c40; border-color: #4a4080; border-radius: 22px; padding: 8px; }
+  .theme-list button { border-radius: 16px; }
+
+  .gamebar { background: #1b1736; border-bottom: 1px solid var(--border); }
+  .gamebar-name { font-family: var(--font-display); font-weight: 700; font-size: 21px; margin-left: 8px; }
+  .gamebar-back { min-width: 110px; }
+  .gamebar :is(.gamebar-back, .gamebar-restart, .gamebar-sound, .gamebar-help).ui-button { background: var(--raised); border-color: var(--border); }
+  .help-dialog { border-radius: 24px; border-color: #4a4080; }
+  .help-close { border-radius: 50%; }
+  .toast { border-radius: 26px; border-color: #6a5f9e; background: #2c2654; }
+  .site-footer { padding-top: 24px; }
+  .tabbar { background: #1b1736; border-top: 1px solid var(--border); }
+  .tabbar :is(a, button) { font-weight: 500; }
+  .tabbar a[aria-current] { background: none; color: var(--accent); font-weight: 700; }
+  .tabbar a[aria-current] > span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; box-shadow: inset -3px -1.500px 0 var(--accent-2); rotate: -12deg; }
+}
+@media (max-width: 700px) {
+  [data-theme='anime'] {
+    .app:is(:not(.has-game), :has(.game-panel > .topbar)) { --bar-h: 60px; }
+    .app .topbar { padding-inline: 16px; }
+    .topbar .compact-timer { padding: 0 14px; background: #15122bd1; border-color: #4a4080; }
+    .compact-digits { font-size: 16px; }
+    .gamebar-back { min-width: 44px; }
+    .gamebar-name { font-size: 17px; margin-left: 0; }
+    .gamebar .compact-timer { background: none; border: 0; padding: 0 4px; }
+    .gamebar .compact-timer::before { display: none; }
+    .gamebar .compact-digits { font-size: 14px; color: var(--accent-2); }
+  }
+}
+@media (min-width: 701px) and (max-width: 960px) {
+  [data-theme='anime'] {
+    .topbar:has(.compact-timer) { gap: 10px; padding-inline: 20px; }
+    .topbar:has(.compact-timer) nav { gap: 0; }
+    .topbar:has(.compact-timer) nav a { padding-inline: 9px; }
+    .topbar:has(.compact-timer) :is(.theme-current, .theme-button .ui-icon[data-icon='chevron-down']) { display: none; }
+    .topbar:has(.compact-timer) .theme-button { width: 44px; justify-content: center; padding: 0; }
+    .topbar:has(.compact-timer) .compact-timer { padding-inline: 12px; }
+  }
+}

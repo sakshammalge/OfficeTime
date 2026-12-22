@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { activeModel, companionConfig as config, providerLabel } from '../../companion.config'
-import { defaultPreferences, isObject, parsePreferences, preferenceKey, reactionDuration, themeCharacters, timerStage, trimHistory } from './dialogue'
+import { activeModel, companionConfig as config } from '../../companion.config'
+import { characters, defaultPreferences, isObject, parsePreferences, preferenceKey, reactionDuration, themeCharacters, timerStage, trimHistory } from './dialogue'
 import type { CharacterId, DialogueRequest, GameResult, PlayMoment, Preferences, Turn } from './dialogue'
 import { createActivityFeed } from './activity'
 import type { ActivityFeed, ReviewContext, SiteContext } from './activity'
@@ -16,9 +16,15 @@ export type CompanionProps = {
   activity?: ActivityFeed
   site?: SiteContext
 }
+const shortNames: Partial<Record<CharacterId, string>> = { 'satoru-gojo': 'Gojo', 'michael-scott': 'Michael' }
+export const shortName = (id: CharacterId) => shortNames[id] ?? characters[id].name
+// What visitors read. Technical causes stay in the server logs.
+export const awayMessage = (id: CharacterId) => `${shortName(id)} is away right now. Try again in a moment.`
+const slowMessage = (id: CharacterId) => `${shortName(id)} took too long to answer. Try again in a moment.`
+const lostMessage = (id: CharacterId) => `${shortName(id)} lost that thought. You can still send a message.`
 function loadPreferences() {
   try { return { preferences: parsePreferences(localStorage.getItem(preferenceKey)), error: '' } }
-  catch (error) { return { preferences: { ...defaultPreferences }, error: `Could not restore companion settings: ${error instanceof Error ? error.message : String(error)}` } }
+  catch { return { preferences: { ...defaultPreferences }, error: 'Could not restore companion settings, so the usual ones are on.' } }
 }
 class InvalidReactionError extends Error {}
 class BusyError extends Error {}
@@ -142,9 +148,9 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
   }, [connection, suppressed, preferences.hidden])
   useEffect(() => {
     try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)) }
-    catch (error) {
+    catch {
       // oxlint-disable-next-line react/set-state-in-effect -- Surface an external storage synchronization failure.
-      setStorageError(`Companion settings cannot be saved: ${error instanceof Error ? error.message : String(error)}. This session still works.`)
+      setStorageError('Companion settings cannot be saved in this browser. Everything still works for now.')
     }
   }, [preferences])
   useEffect(() => {
@@ -192,12 +198,12 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
       forgetPendingActivity()
       feed.record({ kind: 'interface', action: 'connection-checked' })
       setConnection('ready')
-    } catch (error) {
+    } catch {
       if (owner !== epoch.current || !mounted.current) return
       ready.current = false
       setConnection('error')
       setQuietError(auto)
-      setError(timedOut ? (config.provider === 'gemini' ? 'Connection check timed out. Check your internet connection, then retry.' : 'Connection check timed out. Start Toolkit and load the cached model, then retry.') : error instanceof Error ? error.message : String(error))
+      setError(timedOut ? slowMessage(character) : awayMessage(character))
     } finally {
       clearTimeout(timeout)
       if (owner === epoch.current && mounted.current) { busy.current = null; abort.current = null }
@@ -254,17 +260,13 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
         if (request.kind === 'chat') setError(error.message)
         return false
       }
-      if (request.kind === 'commentary' && error instanceof InvalidReactionError) {
-        setError(`${error.message} Manual chat is still available.`)
-        return false
-      }
-      if (request.kind === 'review' && error instanceof InvalidReactionError) {
-        setError(`${error.message} The format correction also failed. Manual chat is still available; automatic reviews will retry on new activity.`)
+      if (request.kind !== 'chat' && error instanceof InvalidReactionError) {
+        setError(lostMessage(request.character))
         return false
       }
       ready.current = false
       setConnection('error')
-      setError(timedOut ? `${providerLabel} timed out. Retry connection, then resend your message.` : error instanceof Error ? error.message : String(error))
+      setError(timedOut ? slowMessage(request.character) : awayMessage(request.character))
       return false
     } finally {
       clearTimeout(timeout)
@@ -281,7 +283,7 @@ export function useCompanion({ timer, now, suppressed, resultOnly, result, momen
     const trimmed = input.trim()
     if (!trimmed || input.length > config.inputChars) { setError(`Enter 1-${config.inputChars} characters.`); return false }
     if (Date.now() - lastManual.current < config.manualIntervalMs) { setError('Please wait three seconds between messages.'); return false }
-    if (!ready.current) { setError(`Connect to ${config.provider === 'gemini' ? 'Gemini' : 'the local model'} before sending.`); return false }
+    if (!ready.current) { setError(awayMessage(character)); return false }
     lastManual.current = Date.now()
     feed.record({ kind: 'interface', action: 'chat-sent' })
     return generate({ character, kind: 'chat', input: trimmed, history: historiesRef.current[character], stage })

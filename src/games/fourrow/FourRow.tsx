@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { dropDisc, fourOutcome, newFourCells, FOUR_COLUMNS } from '../four-rules'
 import type { FourCells, FourPlayer } from '../four-rules'
-import { Choice, HowToPlay, Metric, ResultCard } from '../shared'
+import { HowToPlay } from '../shared'
+import { Button } from '../../ui'
+import { PlayerCard } from '../frame/PlayerCard'
+import { ResultScreen } from '../frame/ResultScreen'
+import { SetupScreen } from '../frame/SetupScreen'
+import { Stage } from '../frame/Stage'
 import type { GameProps } from '../shared'
 import { useRetroSound } from '../retro/sound'
 import { chooseColumn } from './ai'
 import type { FourLevel } from './ai'
-import { Board, Disc, SoundToggle } from './Board'
+import { Board, Disc, MiniBoard, SoundToggle } from './Board'
 import './fourrow.css'
 
 const levels = [
@@ -17,6 +22,7 @@ const levels = [
 const suffixes: Record<FourLevel, string> = { easy: 'Easy', clever: 'Clever', expert: 'Expert' }
 const UNDOS = 3
 let lastLevel: FourLevel = 'clever'
+let lastOpponent: 'solo' | 'duo' | 'online' = 'solo'
 let soloStarter: FourPlayer = 0
 let duoStarter: FourPlayer = 0
 let duoNames: [string, string] = ['', '']
@@ -36,27 +42,51 @@ function replayMoves(starter: FourPlayer, moves: readonly number[]) {
 const columnOf = (cell: number) => cell % FOUR_COLUMNS + 1
 
 export function FourRow(props: GameProps) {
-  return props.mode === 'duo' ? <FourRowDuo {...props} /> : <FourRowSolo {...props} />
+  if (props.mode === 'duo') return <FourRowDuo {...props} />
+  return props.mode === 'solo' || !props.onChooseMode ? <FourRowSolo {...props} /> : <FourRowSetup {...props} />
 }
+
+// A few discs on an empty rack, to show what the two players look like.
+const preview = replayMoves(0, [3, 3, 2, 4, 4, 2]).cells
+type Opponent = 'solo' | 'duo' | 'online'
+
+function FourRowSetup({ onChooseMode }: GameProps) {
+  const [opponent, setOpponent] = useState<Opponent>(lastOpponent)
+  const [level, setLevel] = useState(lastLevel)
+  return <>
+    <SetupScreen game="fourrow" title="Set up Four in a Row" intro="Line up four discs before your rival does."
+      sections={[
+        { id: 'opponent', kind: 'opponent', label: 'Who you play', value: opponent, onChange: value => setOpponent(value as Opponent), options: [
+          { value: 'solo', label: 'Against the computer', note: 'On your own. Your companion may cheer along.' },
+          { value: 'duo', label: 'Pass and play', note: 'Two players share this screen and take turns.' },
+          { value: 'online', label: 'Online with friends', note: 'Each on your own device, with a room code.' },
+        ] },
+        ...opponent === 'solo' ? [{ id: 'level', kind: 'level' as const, label: 'Level', value: level, onChange: (value: string) => setLevel(value as FourLevel),
+          options: levels.map(item => ({ value: item.id, label: item.label, note: item.hint })) }] : [],
+      ]}
+      preview={<div className="fr-preview"><MiniBoard cells={preview} line={[]} label="An example board" /></div>}
+      previewCaption="7 columns, 6 rows"
+      start={{ label: 'Start game', onClick: () => { lastOpponent = opponent; lastLevel = level; onChooseMode?.(opponent) } }} />
+    <HowToPlay>{soloRules}</HowToPlay>
+  </>
+}
+
+const soloRules = <><p>Take turns dropping discs. The first to line up four across, down or diagonally wins. Who starts swaps each time you play again.</p>
+  <p>Click or tap a column. Keyboard: left and right choose a column, Enter, Space or down drops, and 1 to 7 drop straight in. Undo takes back your move and the reply.</p></>
 
 // Moves, sound and the focus hand-off at the end are the same for both.
 function useMatch(first: FourPlayer) {
-  const [starter, setStarter] = useState(first)
+  const [starter] = useState(first)
   const [moves, setMoves] = useState<number[]>([])
   const match = replayMoves(starter, moves)
   const sound = useRetroSound()
-  const after = useRef<HTMLDivElement>(null)
-  const over = !!match.outcome
-  useEffect(() => {
-    if (over) after.current?.querySelector('button')?.focus({ preventScroll: true })
-  }, [over])
-  return { ...match, starter, setStarter, moves, setMoves, sound, after, line: match.outcome && match.outcome !== 'draw' ? match.outcome.line : [] }
+  return { ...match, starter, moves, setMoves, sound, line: match.outcome && match.outcome !== 'draw' ? match.outcome.line : [] }
 }
 
-function FourRowSolo({ bests, onRecord, onActive, onComplete, onReplay, onExit }: GameProps) {
-  const [level, setLevel] = useState(lastLevel)
+function FourRowSolo({ bests, onRecord, onActive, onComplete, onReplay, onExit, onChooseMode }: GameProps) {
+  const [level] = useState(lastLevel)
   const [undos, setUndos] = useState(UNDOS)
-  const { cells, last, turn, outcome, line, moves, setMoves, starter, setStarter, sound, after } = useMatch(soloStarter)
+  const { cells, last, turn, outcome, line, moves, setMoves, starter, sound } = useMatch(soloStarter)
   const recorded = useRef(false)
   // The computer's opening move alone is nothing to lose.
   const started = moves.length > (starter === 1 ? 1 : 0)
@@ -104,13 +134,6 @@ function FourRowSolo({ bests, onRecord, onActive, onComplete, onReplay, onExit }
     setMoves(moves.slice(0, mine[mine.length - 1]))
     setUndos(undos - 1)
   }
-  function choose(next: FourLevel) {
-    lastLevel = next
-    setLevel(next)
-    setMoves([])
-    setStarter(soloStarter)
-    setUndos(UNDOS)
-  }
   function again() {
     soloStarter = (1 - starter) as FourPlayer
     onReplay?.()
@@ -124,42 +147,41 @@ function FourRowSolo({ bests, onRecord, onActive, onComplete, onReplay, onExit }
     : turn === 1 ? last === null ? 'The computer starts this one.' : `You dropped in column ${columnOf(last)}. The computer is thinking.`
     : last === null ? 'Your move. Pick a column.' : `${theirs}Your move.`
 
-  return <div className="game-content fr-game">
-    <div className="game-metrics">
-      <Metric label="Your wins" value={bests[`fourWins${suffixes[level]}`] ?? 0} />
-      <Metric label="Draws" value={bests[`fourDraws${suffixes[level]}`] ?? 0} />
-      <Metric label="Computer wins" value={bests[`fourLosses${suffixes[level]}`] ?? 0} />
-    </div>
-    <div className="fr-layout">
-      <div className="fr-top">
-        <Choice label="Level" value={level} options={levels} onChange={choose} disabled={playing} />
-        <div className="fr-players">
-          <span className={myTurn ? 'is-turn' : ''}><Disc player={0} />You</span>
-          <span className={!outcome && turn === 1 ? 'is-turn' : ''}><Disc player={1} />Computer</span>
-        </div>
-        <p className="game-status" role="status">{message}</p>
-      </div>
-      <Board cells={cells} last={last} line={line} turn={myTurn ? 0 : null} names={['You', 'Computer']} onDrop={drop} />
-      <div className="fr-bottom" ref={after}>
-        {outcome && <ResultCard title={result === 'win' ? 'You win!' : result === 'loss' ? 'Computer wins' : 'Draw'}
-          detail={`${name} level. ${starter === 0 ? 'The computer' : 'You'} will start the next game.`}
-          onReplay={onReplay && again} onExit={onExit} />}
-        <div className="fr-actions">
-          {!outcome && <button type="button" className="game-button game-button-quiet fr-small" disabled={!canUndo} onClick={undo}>
-            {level === 'expert' ? 'No undo on Expert' : `Undo (${undos} left)`}</button>}
-          <SoundToggle on={sound.on} toggle={sound.toggle} />
-        </div>
-        <HowToPlay><p>Take turns dropping discs. The first to line up four across, down or diagonally wins. Who starts swaps each time you play again.</p>
-          <p>Click or tap a column. Keyboard: left and right choose a column, Enter, Space or down drops, and 1 to 7 drop straight in. Undo takes back your move and the reply.</p></HowToPlay>
-      </div>
-    </div>
-  </div>
+  const wins = bests[`fourWins${suffixes[level]}`] ?? 0
+  const losses = bests[`fourLosses${suffixes[level]}`] ?? 0
+  const draws = bests[`fourDraws${suffixes[level]}`] ?? 0
+
+  if (result) return <>
+    <ResultScreen game="fourrow" outcome={result} status={message}
+      title={result === 'win' ? 'You beat the computer' : result === 'loss' ? 'The computer wins' : 'A draw'}
+      detail={`${name} level. ${starter === 0 ? 'The computer' : 'You'} will start the next game.`}
+      stats={[{ label: 'Wins, you to computer', value: `${wins} to ${losses}` }, { label: 'Moves', value: moves.length }]}
+      board={<MiniBoard cells={cells} line={line} label={result === 'draw' ? 'The final board' : 'The final board, winning four ringed'} />}
+      primary={{ label: 'Play again', icon: 'restart', onClick: again }}
+      actions={[
+        ...onChooseMode ? [{ label: 'Change level', icon: 'settings' as const, onClick: () => onChooseMode(null) }] : [],
+        ...onExit ? [{ label: 'Back to arcade', icon: 'grid' as const, onClick: onExit }] : [],
+      ]} />
+    <HowToPlay>{soloRules}</HowToPlay>
+  </>
+
+  return <Stage game="fourrow" className="game-content fr-game" ratio={7 / 6}
+    status={<p className="game-status" role="status">{message}</p>}
+    left={<PlayerCard name="You" token={<Disc player={0} />} detail="Star discs" wins={wins} active={myTurn} />}
+    right={<PlayerCard name="Computer" token={<Disc player={1} />} detail={`${name} level`} wins={losses} active={turn === 1} />}
+    board={<Board cells={cells} last={last} line={line} turn={myTurn ? 0 : null} names={['You', 'Computer']} onDrop={drop} />}
+    footer={<>
+      <Button icon="undo" disabled={!canUndo} onClick={undo}>{level === 'expert' ? 'No undo on Expert' : `Undo (${undos} left)`}</Button>
+      {draws > 0 && <p className="fr-draws">Draws: {draws}</p>}
+      <SoundToggle on={sound.on} toggle={sound.toggle} />
+      <HowToPlay>{soloRules}</HowToPlay>
+    </>} />
 }
 
-function FourRowDuo({ onActive, onComplete, onReplay, onExit }: GameProps) {
+function FourRowDuo({ onActive, onComplete, onReplay, onExit, onChooseMode }: GameProps) {
   const [typed, setTyped] = useState(duoNames)
   const [tally, setTally] = useState(duoTally)
-  const { cells, last, turn, outcome, line, moves, setMoves, starter, sound, after } = useMatch(duoStarter)
+  const { cells, last, turn, outcome, line, moves, setMoves, starter, sound } = useMatch(duoStarter)
   const recorded = useRef(false)
   const playing = moves.length > 0 && !outcome
   const names: [string, string] = [typed[0].trim() || 'Player 1', typed[1].trim() || 'Player 2']
@@ -196,28 +218,30 @@ function FourRowDuo({ onActive, onComplete, onReplay, onExit }: GameProps) {
     : outcome ? 'The board is full. A draw.'
     : `${before}${names[turn]} to move.`
 
-  return <div className="game-content game-duo fr-game">
-    <div className="fr-layout">
-      <div className="fr-top">
-        <div className="fr-players">
-          {([0, 1] as const).map(player => <label key={player} className={!outcome && turn === player ? 'is-turn' : ''}>
-            <Disc player={player} />
-            <input value={typed[player]} maxLength={16} placeholder={`Player ${player + 1}`} aria-label={`Player ${player + 1} name`}
-              onChange={event => rename(player, event.target.value)} />
-            <b title="Games won">{tally.wins[player]}</b>
-          </label>)}
-        </div>
-        <p className="fr-draws">Games won this visit. Draws: {tally.draws}</p>
-        <p className="game-status" role="status">{message}</p>
-      </div>
-      <Board cells={cells} last={last} line={line} turn={outcome ? null : turn} names={names} onDrop={drop} />
-      <div className="fr-bottom" ref={after}>
-        {outcome && <ResultCard title={winner === null ? 'Draw' : `${names[winner]} wins!`}
-          detail={`${names[duoStarter]} starts the next game.`} onReplay={onReplay} onExit={onExit} />}
-        <div className="fr-actions"><SoundToggle on={sound.on} toggle={sound.toggle} /></div>
-        <HowToPlay><p>Take turns dropping discs. The first to line up four across, down or diagonally wins. The loser starts the next game.</p>
-          <p>Click or tap a column. Keyboard: left and right choose a column, Enter, Space or down drops, and 1 to 7 drop straight in.</p></HowToPlay>
-      </div>
-    </div>
-  </div>
+  const rules = <HowToPlay><p>Take turns dropping discs. The first to line up four across, down or diagonally wins. The loser starts the next game.</p>
+    <p>Click or tap a column. Keyboard: left and right choose a column, Enter, Space or down drops, and 1 to 7 drop straight in.</p></HowToPlay>
+
+  if (result) return <>
+    <ResultScreen game="fourrow" outcome={winner === null ? 'draw' : 'done'} status={message}
+      title={winner === null ? 'Draw' : `${names[winner]} wins!`} detail={`${names[duoStarter]} starts the next game.`}
+      stats={[...([0, 1] as const).map(player => ({ label: `${names[player]} has won`, value: tally.wins[player] })), { label: 'Draws', value: tally.draws }]}
+      board={<MiniBoard cells={cells} line={line} label={winner === null ? 'The final board' : 'The final board, winning four ringed'} />}
+      primary={{ label: 'Play again', icon: 'restart', onClick: () => onReplay?.() }}
+      actions={[
+        ...onChooseMode ? [{ label: 'Change setup', icon: 'settings' as const, onClick: () => onChooseMode(null) }] : [],
+        ...onExit ? [{ label: 'Back to arcade', icon: 'grid' as const, onClick: onExit }] : [],
+      ]} />
+    {rules}
+  </>
+
+  const card = (player: FourPlayer) => <PlayerCard token={<Disc player={player} />} wins={tally.wins[player]} active={turn === player}
+    name={<input value={typed[player]} maxLength={16} placeholder={`Player ${player + 1}`} aria-label={`Player ${player + 1} name`} onChange={event => rename(player, event.target.value)} />} />
+  return <Stage game="fourrow" className="game-content game-duo fr-game" ratio={7 / 6}
+    status={<p className="game-status" role="status">{message}</p>} left={card(0)} right={card(1)}
+    board={<Board cells={cells} last={last} line={line} turn={turn} names={names} onDrop={drop} />}
+    footer={<>
+      <p className="fr-draws">Games won this visit. Draws: {tally.draws}</p>
+      <SoundToggle on={sound.on} toggle={sound.toggle} />
+      {rules}
+    </>} />
 }

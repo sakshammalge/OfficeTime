@@ -2,11 +2,14 @@ import { useEffect, useRef } from 'react'
 import { Board, Disc, SoundToggle } from '../fourrow/Board'
 import { FOUR_COLUMNS } from '../four-rules'
 import type { FourCells, FourPlayer } from '../four-rules'
+import { Stage } from '../frame/Stage'
 import { useRetroSound } from '../retro/sound'
+import '../versus.css'
 import { opponentName, useStageFocus, type BoardProps } from './board-helpers'
 import type { FourRowView } from './protocol'
+import { RoomCard } from './RoomCard'
 
-export function OnlineFourRow({ room, view, busy, live, send }: BoardProps<FourRowView>) {
+export function OnlineFourRow({ room, view, busy, live, send, notes, tools }: BoardProps<FourRowView>) {
   const sound = useRetroSound()
   const heading = useRef<HTMLHeadingElement>(null)
   useStageFocus(heading, view.stage === 'playing' ? 'playing' : null)
@@ -33,21 +36,15 @@ export function OnlineFourRow({ room, view, busy, live, send }: BoardProps<FourR
     ? view.line.length ? `${said}Four in a row.` : view.cells.every(seat => seat !== null) ? 'The board is full. A draw.' : 'The match ended early.'
     : `${said}${myTurn ? 'Your move.' : `Waiting for ${name}.`}`
 
-  return <div className="game-content fr-game">
-    <div className="fr-layout">
-      <div className="fr-top">
-        <h3 ref={heading} tabIndex={-1}>{over ? 'Final board' : myTurn ? 'Your turn' : `${name}'s turn`}</h3>
-        <div className="fr-players">
-          <span className={myTurn ? 'is-turn' : ''}><Disc player={mine} />You</span>
-          <span className={!over && !myTurn ? 'is-turn' : ''}><Disc player={theirs} />{name}</span>
-        </div>
-        <p className="game-status" role="status">{message}</p>
-      </div>
-      <Board cells={cells} last={view.last} line={view.line} turn={myTurn && live && !busy ? mine : null} names={names}
-        onDrop={column => send({ type: 'drop', match: room.match, seq: view.seq, column })} />
-      <div className="fr-bottom">
-        <div className="fr-actions"><SoundToggle on={sound.on} toggle={sound.toggle} /></div>
-      </div>
-    </div>
-  </div>
+  const status = <p className="game-status" role="status">{message}</p>
+  const rack = <Board cells={cells} last={view.last} line={view.line} turn={myTurn && live && !busy ? mine : null} names={names}
+    onDrop={column => send({ type: 'drop', match: room.match, seq: view.seq, column })} />
+  if (over) return <div className="fr-game"><div className="or-sr">{status}</div>{rack}</div>
+
+  return <Stage game="fourrow" className="game-content fr-game or-fr" ratio={7 / 6}
+    status={<div className="vs-turn">{notes}<h3 ref={heading} tabIndex={-1} className="or-sr">{myTurn ? 'Your turn' : `${name}'s turn`}</h3>{status}</div>}
+    left={<RoomCard room={room} mine token={<Disc player={mine} />} active={myTurn} />}
+    right={<RoomCard room={room} token={<Disc player={theirs} />} active={!myTurn} />}
+    board={rack}
+    footer={<><SoundToggle on={sound.on} toggle={sound.toggle} />{tools}</>} />
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBarSound } from '../../shell/gameBar'
 import { createSynth } from '../synth'
 import type { Tone } from '../synth'
 
@@ -50,5 +51,6 @@ export function useRetroSound() {
     try { localStorage.setItem(SOUND_KEY, next ? 'on' : 'off') } catch { /* the choice lasts for this visit */ }
     if (next) { synth.current ??= createSynth(CUES); synth.current.unlock() }
   }, [])
+  useBarSound(on, toggle)
   return { on, toggle, play }
 }

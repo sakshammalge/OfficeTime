@@ -3,8 +3,11 @@ import { shuffled } from '../rules'
 import { photoDescription, usePhotoFallback, whodunitCategories } from '../whodunit-catalog'
 import { PhotoCredits, Portrait, RevealCard, StarCard } from '../whodunit-cards'
 import { questionsFor } from '../whodunit-questions'
+import { Button, TextInput } from '../../ui'
+import { Stage } from '../frame/Stage'
 import { opponentName, useStageFocus, type BoardProps } from './board-helpers'
 import { QUESTION_MAX, type Answer, type WhodunitView } from './protocol'
+import '../versus.css'
 import './online-boards.css'
 
 type Props = BoardProps<WhodunitView>
@@ -41,7 +44,7 @@ export function OnlineWhodunit(props: Props) {
   return <Match key={game} game={game} {...props} />
 }
 
-function Match({ room, view, busy, live, send, game }: Props & { game: string }) {
+function Match({ room, view, busy, live, send, notes, tools, game }: Props & { game: string }) {
   const category = whodunitCategories.find(item => item.id === view.category)!
   const deck = useMemo(() => shuffled(category.candidates, seeded(view.seed)), [category, view.seed])
   const questions = useMemo(() => questionsFor(view.category), [view.category])
@@ -85,7 +88,7 @@ function Match({ room, view, busy, live, send, game }: Props & { game: string })
 
   if (view.stage === 'over') {
     const guess = view.guess
-    return <div className="game-content wd-wide room-wd">
+    return <div className="room-wd-final">
       {guess && <p className="game-status" role="status">{guess.seat === room.you ? 'You' : name} made a final guess: <strong>{guess.candidate}</strong>. {guess.correct ? 'Correct!' : 'Wrong.'}</p>}
       <div className="game-bollywood-reveal wd-reveals">{view.secrets?.map(item => {
         const candidate = find(item.candidate)
@@ -106,57 +109,59 @@ function Match({ room, view, busy, live, send, game }: Props & { game: string })
         asking ? 'Ask one yes/no question, or make a final guess.' : view.stage === 'asking' ? `${name} is thinking of a question.` :
           answering ? 'Answer truthfully about your secret.' : `Waiting for ${them} to answer.`
 
-  return <div className="game-content wd-wide room-wd">
-    <div className="game-bollywood-turn">
+  return <><Stage game="bollywood" className="game-content wd-stage wd-solo room-wd vs-two"
+    status={<div className="vs-turn">
+      {notes}
       <h3 ref={heading} tabIndex={-1}>{title}</h3>
-      <span className="wd-count">{deck.length - marks.out.length} candidates left</span>
-    </div>
-    <p className="game-status" role="status">{status}
-      {detail?.context && <span className="game-candidate-detail"> {detail.context} · {photoDescription(detail)}.</span>}</p>
-    {view.question && <p className="room-question">{view.question}</p>}
-    <div className="room-turn">
-      {secret && <div className="room-secret">
-        <Portrait candidate={secret} color={0} photos={photos} />
-        <span>Your secret <strong>{secret.name}</strong></span>
-      </div>}
+      <p className="game-status" role="status">{status}
+        {detail?.context && <span className="game-candidate-detail"> {detail.context} · {photoDescription(detail)}.</span>}</p>
+      {view.question && <p className="room-question">{view.question}</p>}
+    </div>}
+    left={<div className="wd-side">
+      <div className="room-turn">
+        {secret && <div className="room-secret">
+          <Portrait candidate={secret} color={0} photos={photos} />
+          <span>Your secret <strong>{secret.name}</strong></span>
+        </div>}
+        <span className="wd-count">{deck.length - marks.out.length} candidates left</span>
+      </div>
       {answering && <div className="room-answers" role="group" aria-label="Your answer">
-        {(Object.keys(answers) as Answer[]).map(answer => <button type="button" className="game-button" key={answer} disabled={disabled}
-          onClick={() => send({ type: 'answer', match: room.match, seq: view.seq, answer })}>{answers[answer]}</button>)}
+        {(Object.keys(answers) as Answer[]).map(answer => <Button variant="primary" key={answer} disabled={disabled}
+          onClick={() => send({ type: 'answer', match: room.match, seq: view.seq, answer })}>{answers[answer]}</Button>)}
       </div>}
-    </div>
-    {asking && !finalGuess && <form className="game-duo-form room-ask" onSubmit={event => {
-      event.preventDefault()
-      const text = question.trim()
-      if (text && !disabled) send({ type: 'ask', match: room.match, seq: view.seq, question: text })
-    }}>
-      <label>Your question
-        <input type="text" value={question} maxLength={QUESTION_MAX} autoComplete="off" onChange={event => setQuestion(event.target.value)} />
-      </label>
-      <p>{question.length} / {QUESTION_MAX}</p>
-      <details className="room-ideas">
-        <summary>Question ideas</summary>
-        <div role="group" aria-label="Question ideas">{questions.map(item => <button type="button" className="game-button game-button-quiet" key={item.id}
-          onClick={() => setQuestion(item.label.slice(0, QUESTION_MAX))}>{item.label}</button>)}</div>
-      </details>
-      <button type="submit" className="game-button" disabled={disabled || !question.trim()}>Ask {them}</button>
-    </form>}
-    <div className={`game-bollywood-actions ${finalGuess || picking && selection ? 'wd-bar' : ''}`}>
-      {picking ? <button type="button" className="game-button" disabled={disabled || !selection}
-        onClick={() => { if (selection) send({ type: 'pick', match: room.match, candidate: selection }) }}>Lock in my secret star</button> :
-        finalGuess ? <>
-          <button type="button" className="game-button" disabled={disabled || !finalGuess.star}
-            onClick={() => { if (finalGuess.star) send({ type: 'guess', match: room.match, seq: view.seq, candidate: finalGuess.star }) }}>Confirm final guess</button>
-          <button type="button" className="game-button game-button-quiet" onClick={() => setGuessing(null)}>Cancel guess</button>
-        </> : <>
-          {asking && <button type="button" className="game-button game-button-quiet" disabled={disabled}
-            onClick={() => setGuessing({ seq: view.seq, star: null })}>Make a final guess</button>}
-          <button type="button" className="game-button game-button-quiet" disabled={!marks.last}
-            onClick={() => { if (marks.last) toggle(marks.last, null) }}>Undo last</button>
-          <button type="button" className="game-button game-button-quiet" disabled={!marks.out.length}
-            onClick={() => mark({ game, out: [], last: null })}>Restore all cards</button>
-        </>}
-    </div>
-    <div className="game-bollywood-grid" aria-label={picking ? 'Choose a secret star' : `${category.label} candidate board`}>
+      {asking && !finalGuess && <form className="room-ask" onSubmit={event => {
+        event.preventDefault()
+        const text = question.trim()
+        if (text && !disabled) send({ type: 'ask', match: room.match, seq: view.seq, question: text })
+      }}>
+        <label className="or-field">Your question
+          <TextInput value={question} maxLength={QUESTION_MAX} autoComplete="off" onChange={event => setQuestion(event.target.value)} />
+        </label>
+        <p>{question.length} / {QUESTION_MAX}</p>
+        <details className="room-ideas">
+          <summary>Question ideas</summary>
+          <div role="group" aria-label="Question ideas">{questions.map(item => <button type="button" key={item.id}
+            onClick={() => setQuestion(item.label.slice(0, QUESTION_MAX))}>{item.label}</button>)}</div>
+        </details>
+        <Button type="submit" variant="primary" disabled={disabled || !question.trim()}>Ask {them}</Button>
+      </form>}
+      <div className={`game-bollywood-actions ${finalGuess || picking && selection ? 'wd-bar' : ''}`}>
+        {picking ? <Button variant="primary" disabled={disabled || !selection}
+          onClick={() => { if (selection) send({ type: 'pick', match: room.match, candidate: selection }) }}>Lock in my secret star</Button> :
+          finalGuess ? <>
+            <Button variant="primary" disabled={disabled || !finalGuess.star}
+              onClick={() => { if (finalGuess.star) send({ type: 'guess', match: room.match, seq: view.seq, candidate: finalGuess.star }) }}>Confirm final guess</Button>
+            <Button onClick={() => setGuessing(null)}>Cancel guess</Button>
+          </> : <>
+            {asking && <Button disabled={disabled} onClick={() => setGuessing({ seq: view.seq, star: null })}>Make a final guess</Button>}
+            <Button size="s" disabled={!marks.last} onClick={() => { if (marks.last) toggle(marks.last, null) }}>Undo last</Button>
+            <Button size="s" disabled={!marks.out.length} onClick={() => mark({ game, out: [], last: null })}>Restore all cards</Button>
+          </>}
+      </div>
+      {history && <div className="wd-scroll">{history}</div>}
+      {tools}
+    </div>}
+    board={<div className="game-bollywood-grid wd-wall" aria-label={picking ? 'Choose a secret star' : `${category.label} candidate board`}>
       {deck.map((candidate, i) => {
         const star = candidate.name
         const out = !picking && marks.out.includes(star)
@@ -167,8 +172,7 @@ function Match({ room, view, busy, live, send, game }: Props & { game: string })
           pressed={chosen} disabled={!!finalGuess && out}
           onClick={() => picking ? setSelection(star) : finalGuess ? setGuessing({ ...finalGuess, star }) : toggle(star)} />
       })}
-    </div>
-    {history}
-    <PhotoCredits category={category} />
-  </div>
+    </div>}
+    footer={<PhotoCredits category={category} />} />
+  </>
 }

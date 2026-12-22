@@ -11,6 +11,7 @@ import { chooseLayout, SEAT_COUNT } from './layout'
 import type { Box, TableLayout } from './layout'
 import type { ReactionId, SeatView, TableView } from './protocol'
 import { Pod } from './Seat'
+import { TableDecor } from './Decor'
 
 export type Bubble = { key: number; seat: number; id: ReactionId }
 type Flight = { id: string; from: Box; to: Box; kind: 'chips' | 'win' }
@@ -104,6 +105,7 @@ export function Stage({ table, view, staging, busy, fmt, ringLeftMs, bubbles, ne
   return <div ref={stageRef} className={`pk-stage pk-d-${metrics.density}`} style={{
     '--pod-w': `${metrics.podW}px`, '--pod-h': `${metrics.podH}px`, '--avatar': `${metrics.avatar}px`, '--bw': `${metrics.boardW}px`, '--hw': `${metrics.handW}px`, '--mw': `${{ lg: 22, md: 19, sm: 10, xs: 9 }[metrics.density]}px`, '--gap': `${metrics.gap}px`, '--felt-h': `${height}px`,
   } as CSSProperties}>
+    <TableDecor />
     <div className="pk-oval" aria-hidden="true" style={{ height, width }}><div className="pk-rail" /><div className="pk-felt" /></div>
 
     <section className="pk-board" aria-label="Board" style={place(layout.board)}>

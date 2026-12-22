@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Button } from '../../ui'
 import type { GameProps } from '../shared'
+import { CATALOG } from '../catalog'
+import { ARCADE_ID } from './session'
 import { Lobby } from './Lobby'
+import { LobbyScreen } from './LobbyScreen'
 import type { RoomGame, RoomSettings, RoomView } from './protocol'
 import { RoomScreen } from './RoomScreen'
 import { clearRoomParams, roomLink } from './session'
@@ -38,20 +42,21 @@ export function OnlineGame({ game, onTurn, onBackToChoice }: GameProps & { game:
     clearRoomParams()
     setCode('')
   }
-  const back = onBackToChoice && <button type="button" className="game-button game-button-quiet or-back" onClick={onBackToChoice}>← Choose another way to play</button>
+  const back = onBackToChoice && <Button variant="ghost" size="s" icon="arrow-left" className="or-back" onClick={onBackToChoice}>Choose another way to play</Button>
 
   if (room) return <RoomScreen room={room} status={status} error={error} busy={online.busy} send={online.send} onRetry={online.retry} onLeave={leave} />
-  if (status === 'connecting' || status === 'waking' || status === 'reconnecting' || status === 'live') return <div className="game-content or-lobby">
-    <p className="or-message" role="status">{status === 'waking' ? 'Waking the server. The free plan sleeps when idle, so this can take up to a minute.' : 'Connecting to the room server…'}</p>
-    <button type="button" className="game-button game-button-quiet or-back" onClick={online.cancel}>Cancel</button>
-  </div>
-  if (status === 'failed' || status === 'replaced') return <div className="game-content or-lobby">
-    <p className="or-message" role="alert">{status === 'replaced' ? 'This seat is open in another window.' : error || 'The room server could not be reached.'}</p>
+  const frame = { game: ARCADE_ID[game], title: `${CATALOG[ARCADE_ID[game]].name} with friends` }
+  if (status === 'connecting' || status === 'waking' || status === 'reconnecting' || status === 'live') return <LobbyScreen {...frame} intro="One moment.">
+    <p className="or-message" role="status">{status === 'waking' ? 'Waking things up. After a quiet spell this can take up to a minute.' : 'Connecting to the room\u2026'}</p>
+    <Button onClick={online.cancel}>Cancel</Button>
+  </LobbyScreen>
+  if (status === 'failed' || status === 'replaced') return <LobbyScreen {...frame} intro="Your seat is still here.">
+    <p className="or-message" role="alert">{status === 'replaced' ? 'This seat is open in another window.' : error || 'The room could not be reached.'}</p>
     <div className="or-actions">
-      <button type="button" className="game-button" onClick={online.retry}>{status === 'replaced' ? 'Take it back here' : 'Retry'}</button>
-      {status === 'failed' && <button type="button" className="game-button game-button-quiet" onClick={leave}>Forget this seat</button>}
+      <Button variant="primary" onClick={online.retry}>{status === 'replaced' ? 'Take it back here' : 'Retry'}</Button>
+      {status === 'failed' && <Button onClick={leave}>Forget this seat</Button>}
     </div>
     {back}
-  </div>
+  </LobbyScreen>
   return <Lobby game={game} code={code} onCode={setCode} settings={settings} onSettings={setSettings} onCreate={online.create} onJoin={online.join} onReturn={online.retry} onBack={onBackToChoice} error={error} notice={online.notice} />
 }

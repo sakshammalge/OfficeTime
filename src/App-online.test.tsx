@@ -19,12 +19,11 @@ it('opens a shared room link online, privately, and only on load', () => {
   window.history.replaceState(null, '', '/?room=ABC234&game=whodunit')
   render(<App />)
   expect(screen.getByText('Playing bollywood online')).toBeTruthy()
-  expect(screen.getByText('Online rooms use this site\u2019s server')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Desk companion' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Back to arcade' }))
   fireEvent.click(screen.getByRole('button', { name: 'Play Whodunit' }))
   expect(screen.getByText('Playing bollywood choice')).toBeTruthy()
-  expect(screen.getByText('Local-only storage')).toBeTruthy()
+  expect(window.location.search).toBe('')
 })
 it('reopens a saved room after a refresh, and names the game in the tab when hidden', () => {
   save('room:hangman')

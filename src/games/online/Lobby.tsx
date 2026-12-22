@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { Button, TextInput } from '../../ui'
+import { CATALOG } from '../catalog'
 import { NAME_MAX, normalizeCode, normalizeName } from '../poker/protocol'
+import { LobbyScreen } from './LobbyScreen'
 import type { RoomGame, RoomSettings } from './protocol'
-import { readName, readSession, roomLink, writeName } from './session'
+import { ARCADE_ID, readName, readSession, roomLink, writeName } from './session'
 import { SettingsFields } from './settings'
 
 export function Lobby({ game, code, onCode, settings, onSettings, onCreate, onJoin, onReturn, onBack, error, notice }: {
@@ -21,7 +24,9 @@ export function Lobby({ game, code, onCode, settings, onSettings, onCreate, onJo
   const saved = readSession(game)?.code
   const [name, setName] = useState(() => readName().slice(0, NAME_MAX))
   const [problem, setProblem] = useState('')
-  const [fromLink] = useState(() => roomLink()?.game === game)
+  // Arriving with a code, only a nickname is needed. A refused code brings the whole lobby back to correct it.
+  const [invited, setInvited] = useState(() => roomLink()?.game === game && !error)
+  const joining = invited && !error
   const nickname = () => {
     const value = normalizeName(name)
     if (!value) { setProblem(`Choose a nickname of 1 to ${NAME_MAX} characters.`); return null }
@@ -37,21 +42,31 @@ export function Lobby({ game, code, onCode, settings, onSettings, onCreate, onJo
     if (!clean) { setProblem('Enter the 6-character room code.'); return }
     onJoin(clean, value)
   }
-  return <div className="game-content or-lobby">
+  function create() {
+    const value = nickname()
+    if (value) onCreate(value, settings)
+  }
+  const typed = normalizeCode(code) !== null
+  return <LobbyScreen game={ARCADE_ID[game]} title={`${CATALOG[ARCADE_ID[game]].name} with friends`} intro={joining ? 'You have been invited. Pick a nickname and join.' : 'Everyone plays on their own device, with a room code.'}>
     {(notice || error || problem) && <p className="or-message" role={error || problem ? 'alert' : 'status'}>{problem || error || notice}</p>}
-    {saved && <p className="or-return">You still have a seat in room <strong>{saved}</strong>. <button type="button" className="game-button" onClick={onReturn}>Return to room {saved}</button></p>}
+    {saved && <div className="or-return"><p>You still have a seat in room <strong className="or-code">{saved}</strong>.</p>
+      <Button icon="restart" onClick={onReturn}>Return to room {saved}</Button></div>}
     <form onSubmit={join} className="or-form" noValidate>
-      <label className="or-field">Your nickname<input value={name} maxLength={NAME_MAX} autoComplete="nickname" onChange={event => setName(event.target.value)} /></label>
-      <div className="or-choices">
-        <section aria-label="Create a room"><h3>Host a room</h3><p>Get a code to share with your friends.</p>
+      <label className="or-field">Your nickname<TextInput value={name} maxLength={NAME_MAX} autoComplete="nickname" onChange={event => setName(event.target.value)} /></label>
+      {joining ? <div className="or-invite">
+        <p>Room <strong className="or-code">{code}</strong></p>
+        <Button type="submit" variant="primary" size="l" full icon="play">Join room</Button>
+        <Button variant="ghost" onClick={() => { setInvited(false); onCode('') }}>Use another code or start your own room</Button>
+      </div> : <div className="or-choices">
+        <section aria-label="Join a room"><h3>Join a friend</h3>
+          <label className="or-field">Room code<TextInput className="or-code-input" value={code} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={event => onCode(event.target.value.toUpperCase())} /></label>
+          <Button type="submit" variant={typed ? 'primary' : 'secondary'} full icon="play">Join room</Button></section>
+        <section aria-label="Create a room"><h3>Start a room</h3><p>You get a code to share.</p>
           <SettingsFields game={game} settings={settings} onChange={onSettings} />
-          <button type="button" className="game-button" onClick={() => { const value = nickname(); if (value) onCreate(value, settings) }}>Create a room</button></section>
-        <section aria-label="Join a room"><h3>Join with a code</h3>{fromLink && <p>You opened a shared link. Pick a nickname to join.</p>}
-          <label className="or-field">Room code<input value={code} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={event => onCode(event.target.value.toUpperCase())} /></label>
-          <button type="submit" className="game-button">Join room</button></section>
-      </div>
+          <Button variant={typed ? 'secondary' : 'primary'} full icon="users" onClick={create}>Create a room</Button></section>
+      </div>}
     </form>
-    <p className="or-note">Your nickname and moves go to this site&rsquo;s server. Rooms are not saved and end if it restarts.</p>
-    {onBack && <button type="button" className="game-button game-button-quiet or-back" onClick={onBack}>← Choose another way to play</button>}
-  </div>
+    <p className="or-note">While you play, your nickname and moves are sent to this site. Rooms are not kept, and end if the site restarts.</p>
+    {onBack && <Button variant="ghost" size="s" icon="arrow-left" className="or-back" onClick={onBack}>Choose another way to play</Button>}
+  </LobbyScreen>
 }

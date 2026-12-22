@@ -1,0 +1,10 @@
+/* The breakroom kit. Every rule is scoped under [data-theme='office']. */
+@import './base.css';
+@import './home.css';
+@import './arcade.css';
+@import './screens.css';
+@import './backdrop.css';
+@import './frame.css';
+
+[data-theme='office'] { --token-0: #c0392b; --token-1: #f2c230; --token-2: #245a8c; --token-3: #4f7f5c; --token-4: #7a4f9a; --token-5: #c8651b; --token-mark: #ffffff; --board-frame: #245a8c; --board-hole: #e8e5de; }
+[data-theme='office'] .token-1 .token-mark { fill: #22303c; }

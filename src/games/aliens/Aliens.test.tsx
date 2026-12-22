@@ -51,7 +51,7 @@ it('starts and fires from the keyboard, pauses when the window loses focus and r
 
 it('records a finished run exactly once and lets the page know it is over', () => {
   const { props, view, board } = setup()
-  fireEvent.click(screen.getByRole('button', { name: '▶ Start' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
   for (let i = 0; i < 40 && phase(board) !== 'over'; i++) wait(5000)
   expect(phase(board)).toBe('over')
   wait(5000)
@@ -67,7 +67,7 @@ it('records a finished run exactly once and lets the page know it is over', () =
 
 it('releases the page on unmount mid-run', () => {
   const { props, view } = setup()
-  fireEvent.click(screen.getByRole('button', { name: '▶ Start' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
   view.unmount()
   expect(props.onActive).toHaveBeenLastCalledWith(false)
   expect(props.onComplete).not.toHaveBeenCalled()

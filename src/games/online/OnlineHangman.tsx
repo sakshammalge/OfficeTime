@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { HangmanBoard, SecretWordFields } from '../Hangman'
 import { normalizeHangmanWord } from '../rules'
-import { Metric } from '../shared'
+import { Button } from '../../ui'
+import { useKit } from '../../themes/kit'
+import { PlayerCard } from '../frame/PlayerCard'
+import { Stage } from '../frame/Stage'
+import { StatCard } from '../frame/StatCard'
 import { useStageFocus, type BoardProps } from './board-helpers'
 import type { HangmanStatus, HangmanView } from './protocol'
 import './online-boards.css'
@@ -13,32 +17,39 @@ type Part = Props & { headingRef: RefObject<HTMLHeadingElement | null> }
 const statusText: Record<HangmanStatus, string> = { playing: 'playing', solved: 'solved', out: 'out', waiting: 'joining next word' }
 
 export function OnlineHangman(props: Props) {
-  const { room, view, busy, live, send } = props
+  const { room, view, busy, live, send, notes, tools } = props
+  const { Token } = useKit()
   const heading = useRef<HTMLHeadingElement>(null)
   const word = `${room.code}:${room.match}:${view.turn}`
   useStageFocus(heading, view.stage === 'over' ? null : `${word}:${view.stage}`)
   const setter = view.setter === room.you
 
-  return <div className="game-content game-duo">
-    <div className="game-metrics room-scores" aria-label="Scores">
-      {view.stage !== 'over' && <Metric label="Word" value={`${view.turn} / ${view.turns}`} />}
-      {view.scores.map(score => <Metric key={score.seat} label={score.seat === room.you ? `${score.name} (you)` : score.name}
-        value={`${score.points} ${score.points === 1 ? 'point' : 'points'}`} />)}
-    </div>
-    {view.stage === 'over' ? <Recap view={view} /> :
-      view.stage === 'reveal' ? <Reveal key={word} {...props} headingRef={heading} /> : <>
+  const scores = <div className={`or-scores${view.scores.length > 3 ? ' is-crowd' : ''}`} aria-label="Scores">{view.scores.map((score, i) =>
+    <PlayerCard key={score.seat} name={score.seat === room.you ? `${score.name} (you)` : score.name} token={<Token player={i % 6} />}
+      active={view.stage === 'setting' && score.seat === view.setter} detail={view.stage !== 'over' && score.seat === view.setter ? 'Set the word' : undefined}>
+      <div className="player-card-wins">{`${score.points} ${score.points === 1 ? 'point' : 'points'}`}</div>
+    </PlayerCard>)}</div>
+  if (view.stage === 'over') return <div className="or-hm-final">{scores}<Recap view={view} /></div>
+
+  return <Stage game="hangman" className="game-content game-duo hm-game or-hm" ratio={1.15} status={notes} left={scores}
+    right={<>
+      <StatCard label="Word" value={`${view.turn} / ${view.turns}`} />
+      {view.stage === 'guessing' && <Progress {...props} />}
+      {room.isHost && <Skip key={`${word}:${view.stage}`} disabled={busy || !live}
+        onSkip={() => send({ type: 'skip', match: room.match, seq: view.seq })} />}
+    </>}
+    board={view.stage === 'reveal' ? <Reveal key={word} {...props} headingRef={heading} /> :
+      !setter && view.stage === 'guessing' ? <Guesser key={word} {...props} headingRef={heading} /> :
+      <div className="or-card or-hm-card">
         {setter ? view.stage === 'setting' ? <SecretForm key={word} {...props} headingRef={heading} /> : <>
           <h3 ref={heading} tabIndex={-1}>They are guessing your word</h3>
           <p className="game-status" role="status">Your word: <strong className="hangman-answer">{view.word}</strong></p>
-          <Progress {...props} />
-        </> : view.stage === 'setting' ? <>
+        </> : <>
           <h3 ref={heading} tabIndex={-1}>{view.setterName} is setting a word</h3>
           <p className="game-status" role="status">Waiting for {view.setterName} to lock in a secret.</p>
-        </> : <Guesser key={word} {...props} headingRef={heading} />}
-        {room.isHost && <Skip key={`${word}:${view.stage}`} disabled={busy || !live}
-          onSkip={() => send({ type: 'skip', match: room.match, seq: view.seq })} />}
-      </>}
-  </div>
+        </>}
+      </div>}
+    footer={tools} />
 }
 
 function SecretForm({ room, view, busy, live, send, headingRef }: Part) {
@@ -58,7 +69,7 @@ function SecretForm({ room, view, busy, live, send, headingRef }: Part) {
     }}>
       <SecretWordFields value={input} revealed={revealed} error={error}
         onChange={value => { setInput(value); setError('') }} onReveal={() => setRevealed(value => !value)} />
-      <button type="submit" className="game-button" disabled={busy || !live}>Lock in secret</button>
+      <Button type="submit" variant="primary" disabled={busy || !live}>Lock in secret</Button>
     </form>
   </>
 }
@@ -106,13 +117,12 @@ function Guesser({ room, view, busy, live, send, headingRef }: Part) {
   }, [queue, view, busy, live, playing, room.match, send])
 
   if (status === 'waiting') {
-    return <>
+    return <div className="or-card or-hm-card">
       <h3 ref={headingRef} tabIndex={-1}>You joined mid-word</h3>
       <p className="game-status" role="status">You will guess from the next word.</p>
-    </>
+    </div>
   }
-  return <>
-    <HangmanBoard title={status === 'solved' ? 'Word solved!' : status === 'out' ? 'Out of guesses' : `Guess ${view.setterName}'s word`}
+  return <HangmanBoard title={status === 'solved' ? 'Word solved!' : status === 'out' ? 'Out of guesses' : `Guess ${view.setterName}'s word`}
       headingRef={headingRef} mask={view.mask} wrong={view.wrong} outcome={status === 'out' ? 'lost' : status} word={view.word}
       guesses={view.guesses} pending={pending} disabled={!live} guessing={playing}
       resultNote={status === 'solved' ? 'You earn one point. Waiting for the others.' : 'Waiting for the others to finish.'}
@@ -120,8 +130,6 @@ function Guesser({ room, view, busy, live, send, headingRef }: Part) {
         if (!live || !playing || view.guesses.includes(letter)) return
         setQueue(current => current.includes(letter) ? current : [...current, letter])
       }} />
-    <Progress room={room} view={view} busy={busy} live={live} send={send} />
-  </>
 }
 
 function Reveal({ room, view, headingRef }: Part) {
@@ -135,7 +143,7 @@ function Reveal({ room, view, headingRef }: Part) {
   }, [view.nextMs, view.seq])
   const solvers = view.progress.filter(item => item.status === 'solved').map(item =>
     item.seat === room.you ? 'you' : view.scores.find(score => score.seat === item.seat)?.name ?? 'a player')
-  return <div className="room-reveal">
+  return <div className="or-card or-hm-card room-reveal">
     <h3 ref={headingRef} tabIndex={-1}>The word was</h3>
     <p className="room-word">{view.word}</p>
     <p className="game-status" role="status">{solvers.length ? `Solved by ${solvers.join(', ')}.` : 'Nobody solved it.'}</p>
@@ -145,12 +153,12 @@ function Reveal({ room, view, headingRef }: Part) {
 
 function Skip({ disabled, onSkip }: { disabled: boolean; onSkip: () => void }) {
   const [asking, setAsking] = useState(false)
-  return <div className="game-duo-actions room-skip">
+  return <div className="room-skip">
     {asking ? <>
       <span>Skip this word for everyone?</span>
-      <button type="button" className="game-button" disabled={disabled} onClick={onSkip}>Yes, skip it</button>
-      <button type="button" className="game-button game-button-quiet" onClick={() => setAsking(false)}>Keep playing</button>
-    </> : <button type="button" className="game-button game-button-quiet" disabled={disabled} onClick={() => setAsking(true)}>Skip this word</button>}
+      <Button size="s" variant="danger" disabled={disabled} onClick={onSkip}>Yes, skip it</Button>
+      <Button size="s" onClick={() => setAsking(false)}>Keep playing</Button>
+    </> : <Button size="s" variant="ghost" disabled={disabled} onClick={() => setAsking(true)}>Skip this word</Button>}
   </div>
 }
 

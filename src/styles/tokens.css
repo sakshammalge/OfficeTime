@@ -1,0 +1,71 @@
+/* Latin subsets only, declared here so no other script or woff fallback gets bundled. */
+@font-face { font-family: 'Figtree Variable'; font-style: normal; font-weight: 300 900; font-display: swap; src: url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Zen Maru Gothic'; font-style: normal; font-weight: 700; font-display: swap; src: url('@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Zen Maru Gothic'; font-style: normal; font-weight: 900; font-display: swap; src: url('@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-900-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 800; font-display: swap; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 900; font-display: swap; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Zilla Slab'; font-style: normal; font-weight: 600; font-display: swap; src: url('@fontsource/zilla-slab/files/zilla-slab-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Zilla Slab'; font-style: normal; font-weight: 700; font-display: swap; src: url('@fontsource/zilla-slab/files/zilla-slab-latin-700-normal.woff2') format('woff2'); }
+
+:root {
+  --font-body: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --t-xs: 13px; --t-s: 14px; --t-m: 16px; --t-l: 20px; --t-xl: 28px; --t-2xl: clamp(32px, 4vw, 48px);
+}
+
+/* Moonlit quest */
+:root, [data-theme='anime'] {
+  color-scheme: dark;
+  --bg: #15122b; --surface: #211c40; --raised: #2c2654; --text: #f6f1ff; --muted: #b9b0d8; --border: #40376c;
+  --accent: #ff9dc6; --on-accent: #3a0d26; --accent-2: #ffd58a; --accent-3: #9fb4ff; --accent-soft: #ff9dc61f;
+  --good: #8fe0c0; --bad: #ff8d8d; --on-bad: #3a0d14; --ink: #0b0919; --focus: #ffd58a;
+  --hero: #3a2a63; --hero-end: #241d47; --thought: #f3e4ff; --thought-text: #3a2554;
+  --font-display: 'Zen Maru Gothic', 'Figtree Variable', sans-serif; --display-weight: 700; --display-style: normal;
+  --radius-s: 12px; --radius-m: 18px; --radius-l: 22px;
+  --edge: 1px solid #c9b8ff2e;
+  --shadow-1: 0 4px 16px #07041a4d; --shadow-2: 0 18px 48px #07041a80;
+  --page-bg:
+    radial-gradient(1.6px 1.6px at 8% 90px, #fff 45%, #fff0) no-repeat,
+    radial-gradient(1.2px 1.2px at 21% 230px, #fff9 45%, #fff0) no-repeat,
+    radial-gradient(2px 2px at 34% 48px, #ffd58a 45%, #fff0) no-repeat,
+    radial-gradient(1.2px 1.2px at 47% 170px, #fffa 45%, #fff0) no-repeat,
+    radial-gradient(1.6px 1.6px at 63% 70px, #fff 45%, #fff0) no-repeat,
+    radial-gradient(1.2px 1.2px at 71% 300px, #fff8 45%, #fff0) no-repeat,
+    radial-gradient(2px 2px at 88% 130px, #ffd58a 45%, #fff0) no-repeat,
+    radial-gradient(1.4px 1.4px at 94% 420px, #fff8 45%, #fff0) no-repeat,
+    radial-gradient(1.2px 1.2px at 4% 520px, #fff7 45%, #fff0) no-repeat,
+    radial-gradient(1.4px 1.4px at 55% 610px, #fff5 45%, #fff0) no-repeat,
+    #15122b;
+}
+
+/* Hero hour */
+[data-theme='heroes'] {
+  color-scheme: dark;
+  --bg: #0b1020; --surface: #142445; --raised: #1d3260; --text: #f5f8ff; --muted: #afc0de; --border: #4a679f;
+  --accent: #ffd23f; --on-accent: #0b1020; --accent-2: #e5383b; --accent-3: #2f6bff; --accent-soft: #ffd23f1f; --paper: #fff6e0;
+  --good: #6fe0a0; --bad: #ff8a7e; --on-bad: #250502; --ink: #0b1020; --focus: #ffffff;
+  --hero: #1d3a78; --hero-end: #142445; --thought: #fff6e0; --thought-text: #0b1020;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; --display-weight: 800; --display-style: italic;
+  --radius-s: 4px; --radius-m: 4px; --radius-l: 4px;
+  --edge: 2px solid var(--ink);
+  --shadow-1: 4px 4px 0 var(--ink); --shadow-2: 6px 6px 0 var(--ink);
+  --page-bg: #0b1020;
+}
+
+/* The breakroom */
+[data-theme='office'] {
+  color-scheme: light;
+  --bg: #e8e5de; --surface: #ffffff; --raised: #f6f4ee; --text: #22303c; --muted: #55636f; --border: #cfcabe;
+  --accent: #245a8c; --on-accent: #ffffff; --accent-2: #c0392b; --accent-3: #f6d860; --accent-soft: #245a8c14;
+  --good: #3f6b4c; --bad: #b3301f; --on-bad: #ffffff; --ink: #22303c; --focus: #a86500; --manila: #ecd9a6; --wood: #b98a5e; --wood-dark: #8f6540; --plant: #4f7f5c;
+  --hero: #dfe7ec; --hero-end: #cbd8e1; --thought: #fbe99a; --thought-text: #3f3508;
+  --font-display: 'Zilla Slab', Georgia, serif; --display-weight: 700; --display-style: normal;
+  --radius-s: 4px; --radius-m: 4px; --radius-l: 6px;
+  --edge: 1px solid var(--border);
+  --shadow-1: 0 1px 2px #3b341f24, 0 2px 6px #3b341f14; --shadow-2: 0 2px 4px #3b341f1f, 0 12px 28px #3b341f1f;
+  --page-bg:
+    repeating-linear-gradient(0deg, #6b5c3a0a 0 1px, #0000 1px 4px),
+    repeating-linear-gradient(90deg, #6b5c3a08 0 1px, #0000 1px 5px),
+    radial-gradient(90% 520px at 50% 0, #fffdf6, #fffdf600) no-repeat,
+    #e8e5de;
+}

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { boxEdges } from '../dots-rules'
 import type { GameProps } from '../shared'
@@ -10,6 +11,11 @@ beforeAll(() => { HTMLElement.prototype.scrollIntoView = vi.fn() })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
 
 const props = () => ({ bests: {}, onRecord: vi.fn(), onActive: vi.fn(), onComplete: vi.fn(), onReplay: vi.fn(), onExit: vi.fn() }) satisfies GameProps
+// What the panel does with the choice made on the setup.
+function WithSetup(p: GameProps) {
+  const [mode, setMode] = useState<GameProps['mode']>()
+  return <Dots {...p} mode={mode} onChooseMode={next => setMode(next === 'online' || !next ? undefined : next)} />
+}
 const click = (name: string | RegExp) => act(() => { fireEvent.click(screen.getByRole('button', { name })) })
 const line = (edge: number) => document.querySelector(`[data-edge="${edge}"]`)!
 const draw = (edge: number) => act(() => { fireEvent.click(line(edge)) })
@@ -28,7 +34,8 @@ describe('Dots & Boxes', () => {
 
   it('plays a four player pass and play game through, then replays with the next player starting', () => {
     const p = props()
-    const view = render(<Dots {...p} mode="duo" />)
+    const view = render(<WithSetup {...p} />)
+    click('Pass and play')
     click('4')
     act(() => { fireEvent.change(screen.getByLabelText('Player 1 name'), { target: { value: 'Asha' } }) })
     act(() => { fireEvent.change(screen.getByLabelText('Player 2 name'), { target: { value: '  ' } }) })
@@ -68,7 +75,7 @@ describe('Dots & Boxes', () => {
     click('Play again')
     expect(p.onReplay).toHaveBeenCalled()
     view.unmount()
-    render(<Dots {...props()} mode="duo" />)
+    render(<Dots {...props()} mode="duo" onChooseMode={vi.fn()} />)
     expect(turnName()).toBe('Player 2')
     expect(screen.getByRole('list', { name: 'Players' }).textContent).toContain('Asha')
   })
@@ -77,7 +84,8 @@ describe('Dots & Boxes', () => {
     vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const p = props()
-    const view = render(<Dots {...p} mode="solo" />)
+    const view = render(<WithSetup {...p} />)
+    click('Against the computer')
     click('Small 3 × 3')
     click('Start game')
     for (let step = 0; step < 100 && !p.onComplete.mock.calls.length; step++) {
@@ -85,7 +93,7 @@ describe('Dots & Boxes', () => {
       if (open.length) act(() => { fireEvent.click(open[open.length - 1]) })
       else act(() => { vi.advanceTimersByTime(700) })
     }
-    view.rerender(<Dots {...p} onComplete={p.onComplete} mode="solo" />)
+    view.rerender(<WithSetup {...p} />)
     expect(p.onComplete).toHaveBeenCalledTimes(1)
     const outcome = p.onComplete.mock.calls[0][0] as 'win' | 'loss' | 'draw'
     const key = { win: 'dotsWinsClever', draw: 'dotsDrawsClever', loss: 'dotsLossesClever' }[outcome]
@@ -94,7 +102,8 @@ describe('Dots & Boxes', () => {
   })
 
   it('previews a touch tap on the large board before drawing it', () => {
-    render(<Dots {...props()} mode="duo" />)
+    render(<WithSetup {...props()} />)
+    click('Pass and play')
     click('2')
     click('Large 7 × 7')
     click('Start game')
