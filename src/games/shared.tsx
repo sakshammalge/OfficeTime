@@ -18,6 +18,7 @@ export type GameProps = {
   onExit?: () => void
   onTurn?: (yourTurn: boolean) => void
   onReplay?: () => void // start a fresh run in the same mode
+  onBackToChoice?: () => void // online lobby: back to "who are you playing?"
 }
 
 export function Metric({ label, value }: { label: string; value: string | number }) {

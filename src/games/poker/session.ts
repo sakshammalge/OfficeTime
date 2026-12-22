@@ -4,6 +4,8 @@ import { tableParam } from './display'
 export type Session = { code: string; token: string }
 const SESSION_KEY = 'office-sidequests:poker:session'
 const NAME_KEY = 'office-sidequests:poker:name'
+// The online room last sat in; a poker seat taken since then clears it.
+export const LAST_ROOM_KEY = 'office-sidequests:room:last'
 
 // The seat token lives in sessionStorage only. Every storage call survives a browser that refuses it.
 export function readSession(): Session | null {
@@ -16,7 +18,7 @@ export function readSession(): Session | null {
   } catch { return null }
 }
 export function writeSession(session: Session | null) {
-  try { if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); else sessionStorage.removeItem(SESSION_KEY) } catch { /* the seat is then only kept while this page lives */ }
+  try { if (session) { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); sessionStorage.removeItem(LAST_ROOM_KEY) } else sessionStorage.removeItem(SESSION_KEY) } catch { /* the seat is then only kept while this page lives */ }
 }
 // A shared link to a different table than the saved seat is an invitation, not a resume.
 export function resumableSession() {

@@ -2,6 +2,9 @@ import { Component as ReactComponent, Suspense, useCallback, useEffect, useRef, 
 import type { ReactNode } from 'react'
 // Shared styles come first so each game's own stylesheet can override them.
 import './games.css'
+import './online/online.css'
+import { ARCADE_ID } from './online/session'
+import { ROOM_GAMES } from './online/protocol'
 import { Memory } from './Memory'
 import { Snake } from './Snake'
 import { Puzzle } from './Puzzle'
@@ -17,6 +20,7 @@ import { isSoloGame } from '../companion/activity'
 import type { GameActivity } from '../companion/activity'
 
 export type GameId = 'memory' | 'snake' | '2048' | 'reaction' | 'typing' | 'tictactoe' | 'stopwatch' | 'bollywood' | 'hangman' | 'battleship' | 'poker'
+export type Mode = 'solo' | 'duo' | 'online'
 type Props = {
   game: GameId
   bests: Record<string, number>
@@ -25,12 +29,13 @@ type Props = {
   onResult?: (result: GameResult) => void
   onRestart?: () => void
   onActivity?: (event: GameActivity) => void
-  onMode?: (mode: 'solo' | 'duo' | null) => void
+  onMode?: (mode: Mode | null) => void
+  initialMode?: Mode // a shared link or saved seat skips the opponent choice
   onMoment?: (moment: PlayMoment) => void
   finish?: FinishClock
   onTurn?: (yourTurn: boolean) => void
 }
-import { Bollywood, Poker } from './lazy-games'
+import { Bollywood, OnlineGame, Poker } from './lazy-games'
 class LoadGuard extends ReactComponent<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
@@ -54,7 +59,7 @@ const games = {
   poker: { title: 'Poker night', subtitle: 'Play chips only. Real friends, one table.', Component: Poker },
 }
 
-function OpponentChoice({ onChoose }: { onChoose: (mode: 'solo' | 'duo') => void }) {
+function OpponentChoice({ onChoose }: { onChoose: (mode: Mode) => void }) {
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => { title.current?.focus() }, [])
   return <div className="game-content">
@@ -68,13 +73,17 @@ function OpponentChoice({ onChoose }: { onChoose: (mode: 'solo' | 'duo') => void
         <i className="game-category-icon" aria-hidden="true">🤖</i>
         <strong>Play vs computer</strong><span>Play on your own against the computer. Your companion may cheer along.</span>
       </button>
+      <button type="button" className="game-category" aria-label="Play online with friends" onClick={() => onChoose('online')}>
+        <i className="game-category-icon" aria-hidden="true">🌐</i>
+        <strong>Play online with friends</strong><span>Everyone uses their own device. Share a code or a link. Your companion stays out of it.</span>
+      </button>
     </div>
   </div>
 }
 
-export function GamePanel({ game, bests, onRecord, onBack, onResult, onRestart, onActivity, onMode, onMoment, finish, onTurn }: Props) {
+export function GamePanel({ game, bests, onRecord, onBack, onResult, onRestart, onActivity, onMode, onMoment, finish, onTurn, initialMode }: Props) {
   const [run, setRun] = useState(0)
-  const [mode, setMode] = useState<'solo' | 'duo' | null>(null)
+  const [mode, setMode] = useState<Mode | null>(() => twoPlayerGames.includes(game) ? initialMode ?? null : null)
   const active = useRef(false)
   const [session] = useState(() => crypto.randomUUID())
   const resultNumber = useRef(0)
@@ -87,7 +96,9 @@ export function GamePanel({ game, bests, onRecord, onBack, onResult, onRestart, 
   function mayDiscard(action: string) {
     return !active.current || window.confirm(`${action} this active run? Your current progress will be discarded.`)
   }
-  function choose(next: 'solo' | 'duo') { setMode(next); onMode?.(next) }
+  function choose(next: Mode) { setMode(next); onMode?.(next) }
+  const onBackToChoice = useCallback(() => { setMode(null); onMode?.(null) }, [onMode])
+  const online = mode === 'online' ? ROOM_GAMES.find(name => ARCADE_ID[name] === game) : undefined
   // Unlike Restart, replay keeps the opponent. onRestart resets the app's solo flag, so the mode is reported after it.
   function replay() {
     active.current = false
@@ -101,13 +112,17 @@ export function GamePanel({ game, bests, onRecord, onBack, onResult, onRestart, 
       <div className="game-header-actions">
         <button type="button" className="game-button game-button-quiet"
           onClick={() => { if (mayDiscard('Leave')) onBack() }}>← Back to arcade</button>
-        {game !== 'poker' && <button type="button" className="game-button game-button-quiet game-button-restart"
+        {game !== 'poker' && !online && <button type="button" className="game-button game-button-quiet game-button-restart"
           onClick={() => { if (mayDiscard('Restart')) { active.current = false; setMode(null); onMode?.(null); onRestart?.(); setRun(v => v + 1) } }}>↻ Restart</button>}
       </div>
     </header>
     {twoPlayerGames.includes(game) && !mode ? <OpponentChoice key={`choice-${run}`} onChoose={choose} /> :
-      <LoadGuard key={`${game}-${run}`}><Suspense fallback={<div className="game-content" role="status"><p className="game-hint">Loading&hellip;</p></div>}><Component bests={bests} onRecord={onRecord} onActive={onActive} onComplete={onComplete} onActivity={isSoloGame(game) ? onActivity : undefined}
-        mode={twoPlayerGames.includes(game) ? mode ?? undefined : undefined} onMoment={onMoment}
-          finish={finish} onExit={onBack} onTurn={onTurn} onReplay={replay} /></Suspense></LoadGuard>}
+      <LoadGuard key={`${game}-${run}`}><Suspense fallback={<div className="game-content" role="status"><p className="game-hint">Loading&hellip;</p></div>}>
+        {/* Online rooms keep their own score and tell nobody: no results, records or activity. */}
+        {online ? <OnlineGame game={online} bests={bests} onRecord={onRecord} onActive={onActive} onTurn={onTurn} onBackToChoice={onBackToChoice} /> :
+          <Component bests={bests} onRecord={onRecord} onActive={onActive} onComplete={onComplete} onActivity={isSoloGame(game) ? onActivity : undefined}
+            mode={twoPlayerGames.includes(game) && mode !== 'online' ? mode ?? undefined : undefined} onMoment={onMoment}
+            finish={finish} onExit={onBack} onTurn={onTurn} onReplay={replay} />}
+      </Suspense></LoadGuard>}
   </section>
 }

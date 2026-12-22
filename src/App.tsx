@@ -5,6 +5,7 @@ import { companionConfig, providerLabel } from '../companion.config'
 import { Companion } from './companion/Companion'
 import { tableParam } from './games/poker/display'
 import { readSession } from './games/poker/session'
+import { ARCADE_ID, lastRoom, roomLink, roomRequested } from './games/online/session'
 import { createActivityFeed, isSoloGame } from './companion/activity'
 import type { GameResult, PlayMoment } from './companion/dialogue'
 import { BASE_TITLE, clockParts, dailyThought, tabTitle, loadState, nextDeadline, remaining, STORAGE_KEY, targetLabel, type Theme } from './lib/state'
@@ -32,8 +33,12 @@ const themes: { id: Theme; symbol: string; name: string; label: string }[] = [
   { id: 'office', symbol: '\u2615', name: 'The breakroom', label: 'Sitcom' },
 ]
 
-// A shared ?table= link, or a seat saved by a refresh, opens poker directly.
-const pokerRequested = () => tableParam() !== null || readSession() !== null
+// A shared link, or a seat saved by a refresh, opens its game directly. An explicit link beats a saved seat.
+function requestedGame(): { game: GameId; online: boolean } | null {
+  if (tableParam() !== null || (!roomLink() && !lastRoom() && readSession() !== null)) return { game: 'poker', online: false }
+  const room = roomRequested()
+  return room ? { game: ARCADE_ID[room], online: true } : null
+}
 
 function useClock(onTick: (now: number) => void) {
   const [now, setNow] = useState(Date.now)
@@ -63,16 +68,20 @@ function App() {
   const [notice, setNotice] = useState('')
   const [finishTime, setFinishTime] = useState(() => loaded.data.timer ?
     `${String(new Date(loaded.data.timer.deadline).getHours()).padStart(2, '0')}:${String(new Date(loaded.data.timer.deadline).getMinutes()).padStart(2, '0')}` : '18:00')
-  const [activeGame, setActiveGame] = useState<GameId | null>(() => pokerRequested() ? 'poker' : null)
+  const [requested] = useState(requestedGame)
+  const [activeGame, setActiveGame] = useState<GameId | null>(requested?.game ?? null)
+  const [online, setOnline] = useState(requested?.online ?? false)
+  // Only the game opened on load skips the opponent choice.
+  const [resumeOnline, setResumeOnline] = useState(requested?.online ?? false)
   const [gameResult, setGameResult] = useState<GameResult | null>(null)
   const [soloMode, setSoloMode] = useState(false)
-  const [pokerTurn, setPokerTurn] = useState(false)
+  const [yourTurn, setYourTurn] = useState(false)
   const [tabHidden, setTabHidden] = useState(() => document.hidden)
   const [moment, setMoment] = useState<{ id: number; moment: PlayMoment } | null>(null)
   const momentCount = useRef(0)
   const [activity] = useState(() => {
     const feed = createActivityFeed()
-    if (pokerRequested()) feed.setSuppressed(true)
+    if (requested) feed.setSuppressed(true)
     feed.record({ kind: 'interface', action: 'site-opened' })
     return feed
   })
@@ -103,7 +112,7 @@ function App() {
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
-  const title = tabTitle(timer ? seconds : null, completed, activeGame === 'stopwatch', activeGame === 'poker' && pokerTurn && tabHidden)
+  const title = tabTitle(timer ? seconds : null, completed, activeGame === 'stopwatch', (activeGame === 'poker' || online) && yourTurn && tabHidden, games.find(g => g.id === activeGame)?.name)
   useEffect(() => {
     document.title = title
   }, [title])
@@ -220,6 +229,8 @@ function App() {
     setActiveGame(null)
     setGameResult(null)
     setSoloMode(false)
+    setOnline(false)
+    setResumeOnline(false)
     setMoment(null)
     setEditTimer(false)
     window.setTimeout(() => arcadeHeading.current?.focus(), 0)
@@ -237,6 +248,8 @@ function App() {
     }
     setGameResult(null)
     setSoloMode(false)
+    setOnline(false)
+    setResumeOnline(false)
     setMoment(null)
     setActiveGame(game)
     // Instant, so it also suits reduced motion. Optional call: jsdom has no scrollIntoView.
@@ -249,7 +262,7 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#main" aria-label="Office Sidequests home" onClick={() => activity.record({ kind: 'interface', action: 'navigation' })}><span className="brand-mark"><Logo /></span><span>office<span className="brand-light">sidequests</span><span className="brand-dot">.</span></span></a>
         <nav aria-label="Main navigation" onClick={() => activity.record({ kind: 'interface', action: 'navigation' })}><a href="#main" className={!activeGame ? 'nav-active' : ''}>Your space</a><a href="#arcade">The arcade <span aria-hidden="true">{'\u2197'}</span></a></nav>
-        <div className="local-badge"><span /> {activeGame === 'poker' ? 'Poker uses this site\u2019s table server' : 'Local-only storage'}</div>
+        <div className="local-badge"><span /> {activeGame === 'poker' ? 'Poker uses this site\u2019s table server' : online ? 'Online rooms use this site\u2019s server' : 'Local-only storage'}</div>
       </header>
 
       <main id="main">
@@ -290,23 +303,26 @@ function App() {
 
         <section id="arcade" className="arcade-section" aria-labelledby="arcade-title">
           <div className="section-heading"><div><p className="eyebrow">CHOOSE YOUR NEXT SIDEQUEST</p><h2 id="arcade-title" ref={arcadeHeading} tabIndex={-1}>{activeGame ? games.find(g => g.id === activeGame)?.name : 'A little play goes a long way.'}</h2></div><span className="game-count">{activeGame ? 'One quest at a time. No rush.' : `${games.length} GAMES \u00b7 ZERO PRESSURE`}</span></div>
-          {activeGame ? <GamePanel key={activeGame} game={activeGame} finish={{ parts, hasTimer: !!timer, completed }} onTurn={setPokerTurn} bests={saved.bests} onRecord={onRecord} onBack={backToArcade} onResult={setGameResult} onActivity={activity.record} onRestart={() => {
+          {activeGame ? <GamePanel key={activeGame} game={activeGame} finish={{ parts, hasTimer: !!timer, completed }} onTurn={setYourTurn} initialMode={resumeOnline ? 'online' : undefined} bests={saved.bests} onRecord={onRecord} onBack={backToArcade} onResult={setGameResult} onActivity={activity.record} onRestart={() => {
             if (privateGames.includes(activeGame)) activity.setSuppressed(true)
             activity.record({ kind: 'interface', action: 'game-restarted' })
             setGameResult(null)
             setSoloMode(false)
+            setOnline(false)
             setMoment(null)
           }} onMode={mode => {
             setSoloMode(mode === 'solo')
+            setOnline(mode === 'online')
+            if (mode !== 'online') setResumeOnline(false)
             activity.setSuppressed(mode !== 'solo')
           }} onMoment={activeGame === 'tictactoe' || activeGame === 'bollywood' ? next => setMoment({ id: ++momentCount.current, moment: next }) : undefined} /> : <div className="game-grid">{games.map((game, index) => <button key={game.id} className={`game-card card-${game.id}`} onClick={() => launchGame(game.id)} aria-label={`Play ${game.name}`}>
             <div className="card-art"><span className="card-index">{String(index + 1).padStart(2, '0')}</span><GameArt kind={game.id}/><span className="play-orb" aria-hidden="true">{'\u2197'}</span></div>
-            <div className="card-info"><span className="card-tag">{game.tag}</span><h3>{game.name}</h3><p>{game.description}</p><div className="card-bottom"><span>{['bollywood', 'hangman', 'battleship'].includes(game.id) ? '1\u20132 PLAYERS \u00b7 VS COMPUTER OR PASS & PLAY' : game.id === 'poker' ? '2\u20138 PLAYERS \u00b7 ONLINE \u00b7 PLAY CHIPS ONLY' : game.id === 'tictactoe' ? `${tttTotal('Wins')}W \u00b7 ${tttTotal('Draws')}D \u00b7 ${tttTotal('Losses')}L` : saved.bests[game.record] === undefined ? 'A fresh personal best awaits' : `PERSONAL BEST \u00b7 ${Math.round(saved.bests[game.record])} ${game.unit}`}</span><strong>Play <span aria-hidden="true">{'\u2192'}</span></strong></div></div>
+            <div className="card-info"><span className="card-tag">{game.tag}</span><h3>{game.name}</h3><p>{game.description}</p><div className="card-bottom"><span>{['bollywood', 'hangman', 'battleship'].includes(game.id) ? `1\u20132 PLAYERS \u00b7 VS COMPUTER OR PASS & PLAY \u00b7 ${game.id === 'hangman' ? 'ONLINE FOR UP TO 8' : 'OR ONLINE'}` : game.id === 'poker' ? '2\u20138 PLAYERS \u00b7 ONLINE \u00b7 PLAY CHIPS ONLY' : game.id === 'tictactoe' ? `${tttTotal('Wins')}W \u00b7 ${tttTotal('Draws')}D \u00b7 ${tttTotal('Losses')}L` : saved.bests[game.record] === undefined ? 'A fresh personal best awaits' : `PERSONAL BEST \u00b7 ${Math.round(saved.bests[game.record])} ${game.unit}`}</span><strong>Play <span aria-hidden="true">{'\u2192'}</span></strong></div></div>
           </button>)}</div>}
         </section>
         <div className="gentle-note"><span aria-hidden="true">{'\u2727'}</span><p>A little downtime is still your time. Make it a good one.</p><span aria-hidden="true">{'\u2727'}</span></div>
       </main>
-      <footer><span className="footer-brand">office sidequests<span>.</span></span><p>Local-first. No accounts. Poker sends your nickname and moves to this site&rsquo;s table server. {companionConfig.provider === 'gemini' ? 'Companion chat uses Google Gemini only after you connect.' : 'Companion chat stays on this device.'}</p><span className="footer-note">A countdown, not an attendance tracker.</span></footer>
+      <footer><span className="footer-brand">office sidequests<span>.</span></span><p>Local-first. No accounts. Poker and online rooms send your nickname and moves to this site&rsquo;s server. {companionConfig.provider === 'gemini' ? 'Companion chat uses Google Gemini only after you connect.' : 'Companion chat stays on this device.'}</p><span className="footer-note">A countdown, not an attendance tracker.</span></footer>
     </div>
   )
 }

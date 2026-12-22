@@ -71,9 +71,9 @@ export function clockParts(seconds: number): string[] {
 
 export const BASE_TITLE = 'Office Sidequests - Your little everyday escape'
 
-export function tabTitle(seconds: number | null, completed: boolean, hidden: boolean, yourTurn = false): string {
+export function tabTitle(seconds: number | null, completed: boolean, hidden: boolean, yourTurn = false, game = 'Poker'): string {
   if (hidden) return BASE_TITLE
-  if (yourTurn) return 'Your turn · Poker · Office Sidequests'
+  if (yourTurn) return `Your turn · ${game} · Office Sidequests`
   if (completed) return '✓ Finish line reached · Office Sidequests'
   if (seconds === null) return BASE_TITLE
   const minutes = Math.ceil(seconds / 60)

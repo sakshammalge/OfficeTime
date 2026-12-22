@@ -1,4 +1,5 @@
 import { createHash, randomBytes as nodeRandomBytes, timingSafeEqual } from 'node:crypto'
+import { createHourlyLimit, createThrottle } from '../entry-limits.ts'
 import { decide, newStyle } from './bot.ts'
 import type { BotStyle } from './bot.ts'
 import { defaultRandomInt } from './cards.ts'
@@ -71,31 +72,14 @@ export function createTableManager(options: ManagerOptions = {}): TableManager {
     botDelayMs: [1000, 2500], runoutExtraMs: 1200, resumeDelayMs: 2000, ...options.tuning,
   }
   const tables = new Map<string, Table>()
-  const failures = new Map<string, { count: number; resetAt: number }>()
-  const creates = new Map<string, number[]>()
+  const guesses = createThrottle(() => clock.now(), failuresPerWindow, failureWindowMs)
+  const creates = createHourlyLimit(() => clock.now(), createsPerHour)
   let closing = false
 
   const clear = (handle: unknown) => { if (handle !== null && handle !== undefined) clock.clearTimeout(handle) }
   const send = (sink: Sink | null, message: ServerMessage) => { try { sink?.send(message) } catch { /* a broken connection is handled by its own close */ } }
   const closeSink = (sink: Sink | null, code: number, reason: string) => { try { sink?.close(code, reason) } catch { /* already gone */ } }
   const humanConnected = (t: Table) => [...t.humans.values()].some(human => human.sink !== null)
-
-  function throttled(ip: string) {
-    const entry = failures.get(ip)
-    if (!entry) return false
-    if (clock.now() >= entry.resetAt) { failures.delete(ip); return false }
-    return entry.count >= failuresPerWindow
-  }
-  function recordFailure(ip: string) {
-    const now = clock.now()
-    const entry = failures.get(ip)
-    if (entry && now < entry.resetAt) entry.count++
-    else {
-      if (failures.size >= 5000) for (const [key, value] of failures) { if (now >= value.resetAt) failures.delete(key) }
-      if (failures.size >= 5000) failures.delete(failures.keys().next().value as string)
-      failures.set(ip, { count: 1, resetAt: now + failureWindowMs })
-    }
-  }
 
   // Busted bots are topped up when the next hand begins; whether a hand can start is judged as if that had already happened.
   function withBotRebuys(t: Table) {
@@ -407,17 +391,13 @@ export function createTableManager(options: ManagerOptions = {}): TableManager {
     const name = normalizeName(rawName)
     if (!name) return fail('badMessage', 'Choose a nickname of 1 to 16 characters.')
     if (closing) return fail('serverBusy', 'The server is restarting. Try again in a moment.')
-    const now = clock.now()
-    const recent = (creates.get(ip) ?? []).filter(time => now - time < 3_600_000)
     const mine = [...tables.values()].filter(t => t.creatorIp === ip).length
     if (tables.size >= maxTables) return fail('tooManyTables', 'The server has no room for another table right now.')
-    if (mine >= maxTablesPerIp || recent.length >= createsPerHour) return fail('tooManyTables', 'You have created too many tables. Try again later.')
+    if (mine >= maxTablesPerIp || creates.full(ip)) return fail('tooManyTables', 'You have created too many tables. Try again later.')
     let code = ''
     for (let i = 0; i < 20 && (!code || tables.has(code)); i++) code = generateCode(randomInt)
     if (tables.has(code)) return fail('serverBusy', 'Could not allocate a table code. Try again.')
-    recent.push(now)
-    creates.set(ip, recent)
-    if (creates.size > 5000) for (const [key, times] of creates) { if (!times.some(time => now - time < 3_600_000)) creates.delete(key) }
+    creates.add(ip)
     const t: Table = {
       code, state: createTable({ code, ...(settings ? { startingStack: settings.stack } : {}) }), turnLength: settings ? settings.turnSeconds * 1000 : tune.turnMs, turnTotal: 0, bankKey: '', humans: new Map(), bots: new Map(), started: false, closed: false, creatorIp: ip,
       turnKey: '', turnDeadline: null, turnTimer: null, botTimer: null, botKey: '', nextHandAt: null, nextTimer: null, pendingAt: null, closeTimer: null, hostTimer: null,
@@ -430,23 +410,23 @@ export function createTableManager(options: ManagerOptions = {}): TableManager {
 
   function join(ip: string, code: string, rawName: string, sink: Sink): EnterResult {
     if (closing) return fail('serverBusy', 'The server is restarting. Try again in a moment.')
-    if (throttled(ip)) return fail('rateLimited', 'Too many wrong codes. Wait a few minutes and try again.')
+    if (guesses.throttled(ip)) return fail('rateLimited', 'Too many wrong codes. Wait a few minutes and try again.')
     const name = normalizeName(rawName)
     if (!name) return fail('badMessage', 'Choose a nickname of 1 to 16 characters.')
     const t = tables.get(code)
-    if (!t) { recordFailure(ip); return notFound() }
+    if (!t) { guesses.fail(ip); return notFound() }
     return seatHuman(t, ip, name, sink)
   }
 
   function resume(ip: string, code: string, token: string, sink: Sink): EnterResult {
     if (closing) return fail('serverBusy', 'The server is restarting. Try again in a moment.')
-    if (throttled(ip)) return fail('rateLimited', 'Too many failed attempts. Wait a few minutes and try again.')
+    if (guesses.throttled(ip)) return fail('rateLimited', 'Too many failed attempts. Wait a few minutes and try again.')
     const t = tables.get(code)
     const wanted = hash(token)
     let seat = -1
     // Every seat is compared, in constant time each, so the answer does not depend on which seat matched.
     if (t) for (const [index, human] of t.humans) { if (timingSafeEqual(human.tokenHash, wanted) && seat < 0) seat = index }
-    if (!t || seat < 0) { recordFailure(ip); return notFound() }
+    if (!t || seat < 0) { guesses.fail(ip); return notFound() }
     const human = t.humans.get(seat)!
     const old = human.sink
     clear(human.releaseTimer)

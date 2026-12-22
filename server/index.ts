@@ -10,6 +10,8 @@ import { createCompanionBridge } from './companion.ts'
 import type { BridgeOptions } from './companion.ts'
 import { createPokerServer } from './poker/socket.ts'
 import type { PokerServer, PokerServerOptions } from './poker/socket.ts'
+import { createRoomServer } from './rooms/socket.ts'
+import type { RoomServer, RoomServerOptions } from './rooms/socket.ts'
 
 // Return true once the upgrade is handled (for example `wss.handleUpgrade(req, socket, head, ...)`). Anything else is destroyed.
 export type UpgradeHandler = (req: IncomingMessage, socket: Duplex, head: Buffer) => boolean | Promise<boolean>
@@ -19,6 +21,8 @@ export type AppOptions = BridgeOptions & {
   onUpgrade?: UpgradeHandler
   // Poker tables live on /api/poker. Pass false to leave them out, or options (limits, timers) for tests.
   poker?: Omit<PokerServerOptions, 'access'> | false
+  // Online rooms for the two-device games live on /api/rooms, with the same choices.
+  rooms?: Omit<RoomServerOptions, 'access'> | false
   onClose?: () => void | Promise<void>
 }
 const types: Record<string, string> = {
@@ -46,6 +50,7 @@ export function createAppServer(options: AppOptions) {
   const access = createAccess(options)
   const bridge = createCompanionBridge(options.fetch ?? globalThis.fetch, options)
   const poker: PokerServer | null = options.poker === false ? null : createPokerServer({ access, ...options.poker })
+  const rooms: RoomServer | null = options.rooms === false ? null : createRoomServer({ access, ...options.rooms })
   let rootReal: string | undefined
   let closing = false
   const upgraded = new Set<Duplex>()
@@ -106,15 +111,15 @@ export function createAppServer(options: AppOptions) {
     socket.on('error', () => socket.destroy())
     upgraded.add(socket)
     socket.once('close', () => upgraded.delete(socket))
-    const pokerHandled = poker?.handleUpgrade(req, socket, head) ?? false
-    void Promise.resolve(pokerHandled || (options.onUpgrade?.(req, socket, head) ?? false)).then(handled => { if (!handled) socket.destroy() }, () => socket.destroy())
+    const handledHere = (poker?.handleUpgrade(req, socket, head) || rooms?.handleUpgrade(req, socket, head)) ?? false
+    void Promise.resolve(handledHere || (options.onUpgrade?.(req, socket, head) ?? false)).then(handled => { if (!handled) socket.destroy() }, () => socket.destroy())
   })
   server.on('clientError', (_error, socket) => { if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); else socket.destroy() })
-  // Tells poker players first so they get a polite close, then stops accepting and force-closes what remains after a short grace period.
+  // Tells poker and room players first so they get a polite close, then stops accepting and force-closes what remains after a short grace period.
   async function close() {
     bridge.close()
     closing = true
-    try { await poker?.close() } catch { /* shutting down anyway */ }
+    try { await Promise.all([poker?.close(), rooms?.close()]) } catch { /* shutting down anyway */ }
     try { await options.onClose?.() } catch { /* shutting down anyway */ }
     await new Promise<void>(done => {
       const force = setTimeout(() => { server.closeAllConnections(); for (const socket of upgraded) socket.destroy() }, 3_000)
@@ -122,7 +127,7 @@ export function createAppServer(options: AppOptions) {
       server.closeIdleConnections()
     })
   }
-  return { server, access, poker, close }
+  return { server, access, poker, rooms, close }
 }
 
 function integer(name: string, raw: string | undefined, fallback: number, max = Number.MAX_SAFE_INTEGER) {

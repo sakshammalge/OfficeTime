@@ -1,170 +1,28 @@
-import type { IncomingMessage } from 'node:http'
-import type { Duplex } from 'node:stream'
-import { WebSocketServer } from 'ws'
-import type { WebSocket } from 'ws'
-import type { Access } from '../access.ts'
+import { createEndpoint } from '../ws-endpoint.ts'
+import type { Endpoint, EndpointOptions } from '../ws-endpoint.ts'
 import { createTableManager } from './tables.ts'
-import type { ManagerOptions, Session, Sink, TableManager } from './tables.ts'
-import { CLOSE, parseClientFrame } from '../../src/games/poker/protocol.ts'
-import type { ErrorCode } from '../../src/games/poker/protocol.ts'
+import type { ManagerOptions, TableManager } from './tables.ts'
+import { parseClientFrame } from '../../src/games/poker/protocol.ts'
+import type { ClientMessage, ErrorCode, ServerMessage } from '../../src/games/poker/protocol.ts'
 
 // The /api/poker WebSocket endpoint. It never logs names, cards, tokens or message contents.
 export const POKER_PATH = '/api/poker'
-export type PokerServerOptions = {
-  access: Access
-  manager?: TableManager
-  managerOptions?: ManagerOptions
-  maxConnections?: number
-  maxConnectionsPerIp?: number
-  maxPayload?: number
-  maxBufferedBytes?: number
-  authTimeoutMs?: number
-  pingIntervalMs?: number
-  burst?: number
-  messagesPerSecond?: number
-  maxStrikes?: number
-  closeGraceMs?: number
-}
-export type PokerServer = {
-  /** Returns false for any path other than /api/poker. Refusals are written as HTTP responses and still return true. */
-  handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): boolean
-  /** Tells every player the server is going away, closes their sockets and stops all timers. */
-  close(): Promise<void>
-  manager: TableManager
-  connections(): number
-}
-
-type Client = {
-  ws: WebSocket; ip: string; alive: boolean; tokens: number; refilled: number; strikes: number
-  session: Session | null; authTimer: ReturnType<typeof setTimeout> | null
-}
-const statusText: Record<number, string> = { 403: 'Forbidden', 405: 'Method Not Allowed', 429: 'Too Many Requests', 503: 'Service Unavailable' }
+export type PokerServerOptions = EndpointOptions & { manager?: TableManager; managerOptions?: ManagerOptions }
+export type PokerServer = Endpoint & { manager: TableManager }
 
 export function createPokerServer(options: PokerServerOptions): PokerServer {
-  const { access } = options
   const manager = options.manager ?? createTableManager(options.managerOptions)
-  const maxConnections = options.maxConnections ?? 400
-  const maxPerIp = options.maxConnectionsPerIp ?? 40
-  const maxBuffered = options.maxBufferedBytes ?? 256 * 1024
-  const authTimeoutMs = options.authTimeoutMs ?? 30_000
-  const burst = options.burst ?? 20
-  const perSecond = options.messagesPerSecond ?? 8
-  const maxStrikes = options.maxStrikes ?? 6
-  const closeGraceMs = options.closeGraceMs ?? 1500
-  const wss = new WebSocketServer({ noServer: true, maxPayload: options.maxPayload ?? 2048, perMessageDeflate: false, clientTracking: false })
-  const clients = new Set<Client>()
-  const perIp = new Map<string, number>()
-  let closing = false
-
-  const interval = setInterval(() => {
-    for (const client of clients) {
-      if (!client.alive) { client.ws.terminate(); continue }
-      client.alive = false
-      try { client.ws.ping() } catch { client.ws.terminate() }
-    }
-  }, options.pingIntervalMs ?? 30_000)
-
-  function refuse(socket: Duplex, status: number) {
-    const text = statusText[status] ?? 'Error'
-    socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, () => socket.destroy())
-    return true
-  }
-
-  function attach(ws: WebSocket, ip: string) {
-    const client: Client = { ws, ip, alive: true, tokens: burst, refilled: Date.now(), strikes: 0, session: null, authTimer: null }
-    clients.add(client)
-    perIp.set(ip, (perIp.get(ip) ?? 0) + 1)
-    const sink: Sink = {
-      send(message) {
-        if (ws.readyState !== ws.OPEN) return
-        if (ws.bufferedAmount > maxBuffered) { ws.terminate(); return }
-        ws.send(JSON.stringify(message))
-      },
-      close(code, reason) {
-        if (ws.readyState !== ws.OPEN && ws.readyState !== ws.CONNECTING) return
-        ws.close(code, reason.slice(0, 100))
-        const force = setTimeout(() => ws.terminate(), 2000)
-        ws.once('close', () => clearTimeout(force))
-      },
-    }
-    const reply = (code: ErrorCode, message: string) => sink.send({ type: 'error', code, message })
-    client.authTimer = setTimeout(() => sink.close(CLOSE.UNAUTHENTICATED, 'No table was joined in time.'), authTimeoutMs)
-
-    ws.on('pong', () => { client.alive = true })
-    ws.on('error', () => ws.terminate())
-    ws.on('close', () => {
-      if (client.authTimer) clearTimeout(client.authTimer)
-      clients.delete(client)
-      const left = (perIp.get(ip) ?? 1) - 1
-      if (left > 0) perIp.set(ip, left)
-      else perIp.delete(ip)
-      client.session?.disconnect()
-    })
-    ws.on('message', (data, isBinary) => {
-      client.alive = true
-      if (isBinary) { sink.close(1003, 'Text messages only.'); return }
-      const now = Date.now()
-      client.tokens = Math.min(burst, client.tokens + ((now - client.refilled) / 1000) * perSecond)
-      client.refilled = now
-      if (client.tokens < 1) { sink.close(CLOSE.POLICY, 'Too many messages.'); return }
-      client.tokens--
-      try {
-        const parsed = parseClientFrame(Array.isArray(data) ? Buffer.concat(data).toString('utf8') : Buffer.from(data as ArrayBuffer).toString('utf8'))
-        if (!parsed.ok) {
-          reply('badMessage', parsed.error)
-          if (++client.strikes >= maxStrikes) sink.close(CLOSE.BAD_MESSAGE, 'Too many invalid messages.')
-          return
-        }
-        const message = parsed.value
-        if (message.type === 'ping') { sink.send({ type: 'pong' }); return }
-        if (client.session) { client.session.handle(message); return }
-        const entered = message.type === 'create' ? manager.create(ip, message.name, sink, message.options)
-          : message.type === 'join' ? manager.join(ip, message.code, message.name, sink)
-            : message.type === 'resume' ? manager.resume(ip, message.code, message.token, sink) : null
-        if (!entered) { reply('notSeated', 'Create or join a table first.'); return }
-        if (entered.ok) {
-          client.session = entered.session
-          if (client.authTimer) clearTimeout(client.authTimer)
-          client.authTimer = null
-        } else {
-          reply(entered.error.code, entered.error.message)
-          if (++client.strikes >= maxStrikes) sink.close(CLOSE.BAD_MESSAGE, 'Too many failed attempts.')
-        }
-      } catch {
-        sink.close(1011, 'Server error.')
-      }
-    })
-  }
-
-  function handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
-    if ((req.url ?? '').split('?')[0] !== POKER_PATH) return false
-    if (closing) return refuse(socket, 503)
-    if (req.method !== 'GET') return refuse(socket, 405)
-    if (access.check(req, true) !== null) return refuse(socket, 403)
-    const ip = access.clientIp(req)
-    if (clients.size >= maxConnections) return refuse(socket, 503)
-    if ((perIp.get(ip) ?? 0) >= maxPerIp) return refuse(socket, 429)
-    wss.handleUpgrade(req, socket, head, ws => attach(ws, ip))
-    return true
-  }
-
-  async function close() {
-    if (closing) return
-    closing = true
-    clearInterval(interval)
-    manager.close('The server is restarting.')
-    for (const client of clients) {
-      try { client.ws.close(CLOSE.GOING_AWAY, 'The server is restarting.') } catch { client.ws.terminate() }
-    }
-    await new Promise<void>(done => {
-      const finish = () => { clearTimeout(grace); clearInterval(poll); done() }
-      const grace = setTimeout(() => { for (const client of clients) client.ws.terminate(); finish() }, closeGraceMs)
-      const poll = setInterval(() => { if (!clients.size) finish() }, 20)
-      if (!clients.size) finish()
-    })
-    for (const client of clients) if (client.authTimer) clearTimeout(client.authTimer)
-    wss.close()
-  }
-
-  return { handleUpgrade, close, manager, connections: () => clients.size }
+  const endpoint = createEndpoint<ClientMessage, ServerMessage>(options, {
+    path: POKER_PATH,
+    parse: parseClientFrame,
+    enter: (ip, message, sink) => message.type === 'create' ? manager.create(ip, message.name, sink, message.options)
+      : message.type === 'join' ? manager.join(ip, message.code, message.name, sink)
+        : message.type === 'resume' ? manager.resume(ip, message.code, message.token, sink) : null,
+    error: (code, message) => ({ type: 'error', code: code as ErrorCode, message }),
+    pong: { type: 'pong' },
+    noSeat: { code: 'notSeated', message: 'Create or join a table first.' },
+    authReason: 'No table was joined in time.',
+    shutdown: reason => manager.close(reason),
+  })
+  return { ...endpoint, manager }
 }
