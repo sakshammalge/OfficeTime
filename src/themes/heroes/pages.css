@@ -74,6 +74,14 @@
   .h-thought blockquote { margin: 0; overflow-wrap: anywhere; }
   .h-thought small { font-size: var(--t-xs); color: #3d4766; }
   .h-resume .h-plate { margin-block: 6px; min-height: 44px; align-content: center; }
+  /* Wide: the plate and the thought share one row that grows with either; the cards start below it. */
+  @media (min-width: 1001px) {
+    .h-home { grid-template-areas: 'splash together' 'splash mate' 'resume resume' 'resume resume'; }
+    .h-resume { display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); }
+    .h-resume .h-plate { justify-self: start; align-self: center; }
+    .h-thought { grid-area: 3 / 1 / 4 / -1; align-self: center; flex-wrap: nowrap; }
+    .h-thought :is(figcaption, small) { flex: none; }
+  }
 
   /* Arcade: a newsstand of covers on lit shelves. */
   .h-arcade { display: flex; flex-direction: column; gap: 20px; container-type: inline-size; }
